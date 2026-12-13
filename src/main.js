@@ -8,6 +8,10 @@ import { clipPlane, clipState, setClipping } from './parts/common.js';
 import { createFluid } from './fluid.js';
 import { CYCLE_VOLUME_L, TAU, G } from './kinematics.js';
 import { setupAR } from './ar.js';
+import { L, locale, localizePage } from './i18n.js';
+import EN from './i18n/index-en.js';
+
+localizePage(EN);
 
 const isMobile = matchMedia('(max-width: 700px)').matches;
 
@@ -78,7 +82,7 @@ let showLabels = false;
 function addLabel(p) {
   const div = document.createElement('div');
   div.className = 'label';
-  div.textContent = p.estimate ? `${p.name}（推定）` : p.name;
+  div.textContent = p.estimate ? L(`${p.name}（推定）`, `${p.name} (est.)`) : p.name;
   div.addEventListener('click', () => select(p));
   const obj = new CSS2DObject(div);
   obj.position.copy(p.anchor);
@@ -193,7 +197,7 @@ $('speed').addEventListener('change', (e) => (state.speed = Number(e.target.valu
 const btnPlay = $('btn-play');
 function setPlaying(on) {
   state.playing = on;
-  btnPlay.textContent = on ? '一時停止' : '再生';
+  btnPlay.textContent = on ? L('一時停止', 'Pause') : L('再生', 'Play');
 }
 btnPlay.addEventListener('click', () => setPlaying(!state.playing));
 $('btn-step').addEventListener('click', () => {
@@ -219,14 +223,14 @@ bindCheck('chk-labels', (v) => {
 // 部品リスト
 const rows = new Map();
 const MODES = [
-  ['solid', '表示'],
-  ['ghost', '透明'],
-  ['hidden', '隠す'],
+  ['solid', L('表示', 'Show')],
+  ['ghost', L('透明', 'Transparent')],
+  ['hidden', L('隠す', 'Hide')],
 ];
 function buildPartList(registerParts) {
   $('parts').textContent = '';
   rows.clear();
-  const groups = [...SHARED_GROUPS, { name: `表示部（${variant.name}）`, ids: registerParts.map((p) => p.id) }];
+  const groups = [...SHARED_GROUPS, { name: L(`表示部（${variant.name}）`, `Register (${variant.name})`), ids: registerParts.map((p) => p.id) }];
   for (const g of groups) {
     const h = document.createElement('div');
     h.className = 'part-group';
@@ -242,7 +246,7 @@ function buildPartList(registerParts) {
       if (p.estimate) {
         const est = document.createElement('em');
         est.className = 'est';
-        est.textContent = '推定';
+        est.textContent = L('推定', 'est.');
         name.appendChild(est);
       }
       name.addEventListener('click', () => reveal(p));
@@ -306,7 +310,7 @@ let comparing = false;
 const tags = new Map();
 function setCompare(on) {
   comparing = on;
-  $('btn-compare').textContent = on ? '並べるのをやめる' : '全機種の表示部を並べて比べる';
+  $('btn-compare').textContent = on ? L('並べるのをやめる', 'Stop comparing') : L('全機種の表示部を並べて比べる', 'Compare the registers of all models side by side');
   $('btn-compare').classList.toggle('on', on);
   select(null);
   setExplode(0);
@@ -360,14 +364,14 @@ function useVariant(id) {
   buildPartList(set.list);
   for (const p of parts) setMode(p, keep.get(p.id) ?? baseMode(p));
   for (const [vid, b] of variantButtons) b.classList.toggle('on', vid === v.id);
-  $('mode-label').textContent = `CONTOIL ${v.name}（DN 15）・回転ピストン式 油用流量計`;
+  $('mode-label').textContent = L(`CONTOIL ${v.name}（DN 15）・回転ピストン式 油用流量計`, `CONTOIL ${v.name} (DN 15) · rotary piston oil meter`);
   const dl = $('variant-info');
   dl.textContent = '';
   for (const [k, val] of [
-    ['表示', v.kind],
-    ['精度', v.accuracy],
-    ['出力', v.outputs],
-    ['電源', v.power],
+    [L('表示', 'Display'), v.kind],
+    [L('精度', 'Accuracy'), v.accuracy],
+    [L('出力', 'Outputs'), v.outputs],
+    [L('電源', 'Power supply'), v.power],
   ]) {
     const dt = document.createElement('dt');
     dt.textContent = k;
@@ -401,7 +405,7 @@ function select(p, focus = false) {
   p.setHighlight(true);
   rows.get(p).row.classList.add('selected');
   $('pi-name').textContent = p.name;
-  $('pi-mat').textContent = `材質: ${p.material}`;
+  $('pi-mat').textContent = L(`材質: ${p.material}`, `Material: ${p.material}`);
   $('pi-role').textContent = p.role;
   $('pi-est').hidden = !p.estimate;
   $('part-info').hidden = false;
@@ -520,7 +524,7 @@ tween.t = 0.999;
 
 const timer = new THREE.Timer();
 timer.connect(document);
-const fmt = (n, d) => n.toLocaleString('ja-JP', { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmt = (n, d) => n.toLocaleString(locale, { minimumFractionDigits: d, maximumFractionDigits: d });
 
 function frame(time, xrFrame) {
   timer.update(time);
@@ -566,8 +570,8 @@ function frame(time, xrFrame) {
   }
 
   $('ro-flow').textContent = `${fmt(state.flow, 0)} L/h`;
-  $('ro-rps').textContent = `${fmt(rps, 2)} 回/秒`;
-  $('ro-speed').textContent = state.playing ? `${fmt(rps * state.speed, 2)} 回/秒` : '停止中';
+  $('ro-rps').textContent = L(`${fmt(rps, 2)} 回/秒`, `${fmt(rps, 2)} rev/s`);
+  $('ro-speed').textContent = state.playing ? L(`${fmt(rps * state.speed, 2)} 回/秒`, `${fmt(rps * state.speed, 2)} rev/s`) : L('停止中', 'Paused');
   $('ro-total').textContent = `${fmt(state.volume, 3)} L`;
 
   renderer.render(scene, camera);

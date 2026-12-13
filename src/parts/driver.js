@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 import * as THREE from 'three';
 import { Part, metal, plastic, extrude, rect, disk } from './common.js';
 import { G } from '../kinematics.js';
@@ -6,10 +7,10 @@ import { G } from '../kinematics.js';
 export function createDriver() {
   const p = new Part({
     id: 'driver',
-    name: 'ドライバー（駆動アーム）',
-    material: '樹脂・ステンレスの軸',
+    name: L('ドライバー（駆動アーム）', 'Driver'),
+    material: L('樹脂・ステンレスの軸', 'Plastic, stainless steel shaft'),
     role:
-      'ピストンのピンを先のフォークではさんだ腕。ピストンの中心が 1 周するとドライバーも 1 回転し、ピストンの首振りの動きが、中心の軸のなめらかな回転に変わります。',
+      L('ピストンのピンを先のフォークではさんだ腕。ピストンの中心が 1 周するとドライバーも 1 回転し、ピストンの首振りの動きが、中心の軸のなめらかな回転に変わります。', 'An arm whose fork holds the piston’s pin. One cycle of the piston centre turns the driver once, converting the piston’s wobbling motion into smooth rotation of the central shaft.'),
     chamberFrame: true,
     moving: true,
     explode: new THREE.Vector3(0, 118, 0),

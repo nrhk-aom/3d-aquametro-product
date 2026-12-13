@@ -348,7 +348,7 @@ button.active,
 /* 選んだ部品の説明 */
 #part-info {
   position: fixed;
-  top: 76px;
+  top: 104px;
   left: 12px;
   width: min(340px, calc(100vw - 24px));
   padding: 10px 14px;
@@ -691,4 +691,55 @@ body.ar-xr #app {
   body.ar-on #readout {
     top: calc(max(10px, env(safe-area-inset-top)) + 100px);
   }
+}
+
+/* 言語の切り替え（日本語 / English） */
+#lang-switch {
+  display: inline-flex;
+  margin-top: 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+#lang-switch button {
+  padding: 2px 9px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+#lang-switch button.on {
+  background: var(--accent);
+  color: #fff;
+  cursor: default;
+}
+
+#lang-switch button:not(.on):hover {
+  background: var(--btn-hover);
+  color: var(--text);
+}
+
+/* スマホ: タイトルの横に並べる（タイトルの高さを変えない） */
+@media (max-width: 700px) {
+  #title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  #lang-switch {
+    margin-top: 0;
+  }
+
+  #lang-switch button {
+    padding: 1px 6px;
+  }
+}
+
+body.ar-on #lang-switch {
+  display: none;
 }

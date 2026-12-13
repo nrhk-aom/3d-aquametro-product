@@ -1,3 +1,4 @@
+import { L } from './i18n.js';
 import * as THREE from 'three';
 
 // カメラの映像に 3D モデルを重ねる（AR）
@@ -9,11 +10,11 @@ import * as THREE from 'three';
 // モデルは mm、WebXR は m で表すので、AR の間はシーン全体を 1/1000 にして置いた場所へ動かす。
 
 const MM = 0.001;
-const QL_LABEL = '机に実物大で置く';
+const QL_LABEL = L('机に実物大で置く', 'Place life-size on a table');
 const SCALES = [
-  [1, '実物大'],
-  [2, '2 倍'],
-  [5, '5 倍'],
+  [1, L('実物大', 'Life-size')],
+  [2, L('2 倍', '2×')],
+  [5, L('5 倍', '5×')],
 ];
 
 /**
@@ -170,7 +171,7 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
     scaleK = 1;
     updateScaleButtons();
     setContentVisible(false);
-    say('床や机にカメラを向けてゆっくり動かし、青い輪が出たら画面をタップして置きます。');
+    say(L('床や机にカメラを向けてゆっくり動かし、青い輪が出たら画面をタップして置きます。', 'Point the camera at the floor or a table and move it slowly. When the blue ring appears, tap the screen to place the model.'));
 
     renderer.xr.setReferenceSpaceType('local');
     await renderer.xr.setSession(session);
@@ -198,7 +199,7 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
     if (!placed) setContentVisible(true);
     placed = true;
     applyPlacement();
-    say('置きました。まわりを歩いて見られます。別の場所をタップすると置き直します。');
+    say(L('置きました。まわりを歩いて見られます。別の場所をタップすると置き直します。', 'Placed. Walk around to look at it. Tap somewhere else to move it.'));
   }
 
   function endXR() {
@@ -253,11 +254,11 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
 
   async function startCamera() {
     if (!navigator.mediaDevices?.getUserMedia) {
-      toast(ui, 'このブラウザではカメラを使えません（https で開いているか確認してください）。');
+      toast(ui, L('このブラウザではカメラを使えません（https で開いているか確認してください）。', 'This browser cannot use the camera (check that the page is opened over https).'));
       return;
     }
     enter('camera');
-    say('カメラの映像の上にモデルを重ねています。床には固定されないので、指で回して見てください。');
+    say(L('カメラの映像の上にモデルを重ねています。床には固定されないので、指で回して見てください。', 'The model is drawn over the camera image. It is not anchored to the floor, so rotate it with your finger.'));
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
@@ -265,7 +266,7 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
       });
     } catch (e) {
       console.warn(e);
-      fail(e?.name === 'NotAllowedError' ? 'カメラの使用が許可されませんでした。ブラウザの設定でカメラを許可してください。' : 'カメラを開けませんでした。');
+      fail(e?.name === 'NotAllowedError' ? L('カメラの使用が許可されませんでした。ブラウザの設定でカメラを許可してください。', 'Camera access was not allowed. Please allow the camera in your browser settings.') : L('カメラを開けませんでした。', 'Could not open the camera.'));
       return;
     }
     if (ar.mode !== 'camera') return stopStream();
@@ -421,8 +422,8 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
     if (qlBusy) return;
     qlBusy = true;
     const t0 = performance.now();
-    setQlLabel('実物大のモデルを準備中…');
-    if (clipPlanes.length && document.querySelector('#chk-clip')?.checked) toast(ui, '断面（半分に切る）は Quick Look では表示されません。切らない形で開きます。');
+    setQlLabel(L('実物大のモデルを準備中…', 'Preparing the life-size model…'));
+    if (clipPlanes.length && document.querySelector('#chk-clip')?.checked) toast(ui, L('断面（半分に切る）は Quick Look では表示されません。切らない形で開きます。', 'Sections (cut in half) are not shown in Quick Look. The model opens uncut.'));
     try {
       const { buffer } = await exportUSDZ();
       const url = URL.createObjectURL(new Blob([buffer], { type: 'model/vnd.usdz+zip' }));
@@ -431,12 +432,12 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
         launchQuickLook(url);
       } else {
         qlReady = url;
-        setQlLabel('準備できました。タップで開く', true);
+        setQlLabel(L('準備できました。タップで開く', 'Ready. Tap to open'), true);
       }
     } catch (e) {
       console.warn(e);
       setQlLabel(QL_LABEL);
-      toast(ui, 'Quick Look 用のモデルを作れませんでした。');
+      toast(ui, L('Quick Look 用のモデルを作れませんでした。', 'Could not create the model for Quick Look.'));
     } finally {
       qlBusy = false;
     }
@@ -488,7 +489,7 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
       .isSessionSupported('immersive-ar')
       .then((ok) => {
         xrSupported = ok;
-        ui.btnLabel.textContent = ok ? 'AR で床に置く' : 'カメラ映像に重ねる';
+        ui.btnLabel.textContent = ok ? L('AR で床に置く', 'Place on the floor in AR') : L('カメラ映像に重ねる', 'Overlay on camera');
       })
       .catch(() => {});
   }
@@ -508,7 +509,7 @@ function buildUI() {
   const btn = document.createElement('button');
   btn.id = 'ar-btn';
   btn.type = 'button';
-  btn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4H9Zm3 5a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/></svg><span>カメラ映像に重ねる</span>';
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4H9Zm3 5a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/></svg><span>' + L('カメラ映像に重ねる', 'Overlay on camera') + '</span>';
   const btnLabel = btn.querySelector('span');
   const ql = document.createElement('button');
   ql.id = 'ar-ql';
@@ -527,10 +528,10 @@ function buildUI() {
     <p id="ar-msg"></p>
     <div class="row">
       <span id="ar-xr-tools">
-        <button type="button" id="ar-rotate">↻ 回す</button>
+        <button type="button" id="ar-rotate">${L('↻ 回す', '↻ Rotate')}</button>
         ${SCALES.map(([k, t]) => `<button type="button" class="ar-scale" data-k="${k}">${t}</button>`).join('')}
       </span>
-      <button type="button" id="ar-exit" class="primary">AR を終わる</button>
+      <button type="button" id="ar-exit" class="primary">${L('AR を終わる', 'Exit AR')}</button>
     </div>`;
   document.body.appendChild(bar);
 

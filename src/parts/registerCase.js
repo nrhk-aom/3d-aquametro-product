@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 import * as THREE from 'three';
 import { Part, plastic, ring, extrude, circlePath, canvasTexture } from './common.js';
 import { DIAL } from './counter.js';
@@ -44,7 +45,7 @@ export function addGland(p, angle, y, label) {
 //   window: 'drums'（数字ドラムと針の文字盤）, 'lcd'（液晶の窓）, 'none'（表示なし）
 //   glands: ケーブルグランドの向きの一覧
 export function createRegisterCase({
-  name = '積算計のケース（文字盤・ガラス）',
+  name = L('積算計のケース（文字盤・ガラス）', 'Register case (dial, glass)'),
   role,
   window: win = 'drums',
   title = 'CONTOIL',
@@ -57,10 +58,10 @@ export function createRegisterCase({
   const p = new Part({
     id: 'registerCase',
     name,
-    material: '樹脂・ガラス',
+    material: L('樹脂・ガラス', 'Plastic, glass'),
     role:
       role ??
-      '積算計を収めるケース。文字盤の窓から数字ドラムが見え、針の目盛りで 0.01 L まで読めます。ケースは本体と油の通る部分から分かれているので、そのまま取り替えたり、パルス発信器付きのものに替えたりできます。',
+      L('積算計を収めるケース。文字盤の窓から数字ドラムが見え、針の目盛りで 0.01 L まで読めます。ケースは本体と油の通る部分から分かれているので、そのまま取り替えたり、パルス発信器付きのものに替えたりできます。', 'Houses the counter. The number drums show through the dial window, and the pointer scale reads down to 0.01 L. The register is separate from the housing and the oil-filled part, so it can be replaced as it is or exchanged for one with a pulser.'),
     estimate,
     explode: new THREE.Vector3(0, 272, 0),
     anchor: new THREE.Vector3(-36, 62, -30),

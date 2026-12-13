@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 import * as THREE from 'three';
 import { Part, metal, ring, canvasTexture } from './common.js';
 import { G } from '../kinematics.js';
@@ -6,9 +7,9 @@ import { G } from '../kinematics.js';
 export function createStrainer() {
   const p = new Part({
     id: 'strainer',
-    name: '入口ストレーナー（安全フィルター）',
-    material: 'ステンレスの金網',
-    role: '入口の配管の中に入っている網のかご。ごみや異物が計量室に入って、すき間の小さいピストンが引っかかるのを防ぎます。分解では左へ引き抜きます。',
+    name: L('入口ストレーナー（安全フィルター）', 'Inlet safety filter (strainer)'),
+    material: L('ステンレスの金網', 'Stainless steel mesh'),
+    role: L('入口の配管の中に入っている網のかご。ごみや異物が計量室に入って、すき間の小さいピストンが引っかかるのを防ぎます。分解では左へ引き抜きます。', 'A mesh basket inside the inlet. It stops dirt and foreign matter from entering the measuring chamber and jamming the close-fitting piston. In the exploded view it is pulled out to the left.'),
     explode: new THREE.Vector3(-95, 0, 0),
     anchor: new THREE.Vector3(-58, G.pipeY + 12, 0),
   });

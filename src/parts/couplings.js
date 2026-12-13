@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 import * as THREE from 'three';
 import { Part, metal, ring, extrude, circlePath } from './common.js';
 import { G } from '../kinematics.js';
@@ -26,9 +27,9 @@ function alongX(geo, side) {
 export function createCouplings() {
   const p = new Part({
     id: 'couplings',
-    name: '接続継手（袋ナット・テールピース）',
-    material: '黄銅',
-    role: '本体のおねじ（G 3/4）に袋ナットで締め付け、配管側はテールピースのおねじ（G 1/2）でつなぎます。継手まで含めた長さは 240 mm です（データシートの寸法 a、ガスケットを除く）。製品の写真は継手なしの姿なので、はじめは隠しています。',
+    name: L('接続継手（袋ナット・テールピース）', 'Fittings (union nut, tailpiece)'),
+    material: L('黄銅', 'Brass'),
+    role: L('本体のおねじ（G 3/4）に袋ナットで締め付け、配管側はテールピースのおねじ（G 1/2）でつなぎます。継手まで含めた長さは 240 mm です（データシートの寸法 a、ガスケットを除く）。製品の写真は継手なしの姿なので、はじめは隠しています。', 'The union nut is tightened onto the housing’s male thread (G 3/4); the pipe connects to the tailpiece’s male thread (G 1/2). Length including fittings is 240 mm (data sheet dimension a, without gaskets). Product photos show the meter without fittings, so they are hidden at first.'),
     explode: new THREE.Vector3(0, 0, 0),
     // カタログの写真は継手なしの姿なので、はじめは隠しておく（部品の一覧で表示できる）
     defaultMode: 'hidden',

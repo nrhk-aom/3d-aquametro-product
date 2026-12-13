@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 import * as THREE from 'three';
 import { Part, plastic, metal, canvasTexture, extrude, registerClipped } from './common.js';
 
@@ -31,10 +32,10 @@ function drumTexture(red) {
 export function createCounter() {
   const p = new Part({
     id: 'counter',
-    name: '積算計（数字ドラム・針）',
-    material: '樹脂',
+    name: L('積算計（数字ドラム・針）', 'Counter (number drums, pointer)'),
+    material: L('樹脂', 'Plastic'),
     role:
-      '歯車で減速された回転で数字ドラムが回り、流れた量の合計をリットルで表示します（右端の赤いドラムが 0.1 L）。針は 1 周で 0.1 L です。この模型では、画面の動きに合わせて数えています。',
+      L('歯車で減速された回転で数字ドラムが回り、流れた量の合計をリットルで表示します（右端の赤いドラムが 0.1 L）。針は 1 周で 0.1 L です。この模型では、画面の動きに合わせて数えています。', 'The number drums, driven by the reduction gears, show the total volume in litres (the red drum on the right is 0.1 L). One turn of the pointer is 0.1 L. In this model it counts along with the animation.'),
     moving: true,
     explode: new THREE.Vector3(0, 242, 0),
     anchor: new THREE.Vector3(-18, AXIS_Y + 4, AXIS_Z),

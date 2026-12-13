@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 import * as THREE from 'three';
 import { Part, metal, ring, extrude, rect } from './common.js';
 import { G, pistonPose } from '../kinematics.js';
@@ -6,10 +7,10 @@ import { G, pistonPose } from '../kinematics.js';
 export function createRoller() {
   const p = new Part({
     id: 'roller',
-    name: 'ガイドローラー',
-    material: '鋼・樹脂',
+    name: L('ガイドローラー', 'Guide roller'),
+    material: L('鋼・樹脂', 'Steel, plastic'),
     role:
-      'ピストン中心のピンにはまった小さなローラー。計量室ふたの固定ガイドの周りを転がるので、ピストンの中心はいつも同じ半径の円の上を回ります。これでピストンが外壁とハブに正しく接したまま動きます。',
+      L('ピストン中心のピンにはまった小さなローラー。計量室ふたの固定ガイドの周りを転がるので、ピストンの中心はいつも同じ半径の円の上を回ります。これでピストンが外壁とハブに正しく接したまま動きます。', 'A small roller on the pin at the piston’s centre. It rolls round the fixed guide of the measuring chamber cover, so the piston’s centre always follows a circle of the same radius and the piston stays in correct contact with the outer wall and hub.'),
     chamberFrame: true,
     moving: true,
     explode: new THREE.Vector3(0, 104, 0),

@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 import * as THREE from 'three';
 import { Part, metal, extrude, rect, disk } from './common.js';
 import { G, pistonPose } from '../kinematics.js';
@@ -6,10 +7,10 @@ import { G, pistonPose } from '../kinematics.js';
 export function createPiston() {
   const p = new Part({
     id: 'piston',
-    name: '回転ピストン（リングピストン）',
-    material: 'アルマイト処理したアルミニウム',
+    name: L('回転ピストン（リングピストン）', 'Rotary piston (ring piston)'),
+    material: L('アルマイト処理したアルミニウム', 'Anodised aluminium'),
     role:
-      '切り欠きのある輪。外側は外壁に、内側はハブに、それぞれ 1 本の線で接したまま、中心が小さな円を描いて回ります（自分自身は首を振るだけで、1 回転はしません）。入口側の区画が油で押し広げられ、反対側の区画の油が出口へ押し出されます。1 周ごとに決まった量を送るので、回った数を数えれば流量が分かります。',
+      L('切り欠きのある輪。外側は外壁に、内側はハブに、それぞれ 1 本の線で接したまま、中心が小さな円を描いて回ります（自分自身は首を振るだけで、1 回転はしません）。入口側の区画が油で押し広げられ、反対側の区画の油が出口へ押し出されます。1 周ごとに決まった量を送るので、回った数を数えれば流量が分かります。', 'A slotted ring. Its outside touches the outer wall and its inside touches the hub along a line, while its centre travels round a small circle (the piston itself only wobbles and never turns a full revolution). Oil widens the pocket on the inlet side and the oil in the opposite pocket is pushed to the outlet. Each cycle moves a fixed volume, so counting cycles gives the flow.'),
     chamberFrame: true,
     moving: true,
     explode: new THREE.Vector3(0, 86, 0),
