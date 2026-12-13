@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 import * as THREE from 'three';
 import { TAU } from './liquids.js';
 import { createPartSet } from './partset.js';
@@ -61,7 +62,7 @@ export function createImpeller() {
         pickables.push(o);
       }
     });
-    if (i.label !== false) labels.push({ text: i.estimate ? `${i.name}（推定）` : i.name, obj, pos: i.anchor });
+    if (i.label !== false) labels.push({ text: i.estimate ? L(`${i.name}（推定）`, `${i.name} (est.)`) : i.name, obj, pos: i.anchor });
     return obj;
   };
 
@@ -88,9 +89,9 @@ export function createImpeller() {
   }
   group.add(shell);
   info(shell, {
-    id: 'housing', shell: true, defaultMode: 'ghost', name: '本体（ハウジング）',
-    material: 'ステンレス鋼（CrNiMo）。水用の PMD は黄銅',
-    role: '入口から来た液体は、計量カップの下半分の周りを回ってから、カップの穴から噴流になって中へ入ります。面間は AMD DN 25 で 165 mm。下の通り道と上の通り道は仕切りで分かれています（中の形は推定）。',
+    id: 'housing', shell: true, defaultMode: 'ghost', name: L('本体（ハウジング）', 'Housing'),
+    material: L('ステンレス鋼（CrNiMo）。水用の PMD は黄銅', 'Stainless steel (CrNiMo); brass for the PMD water version'),
+    role: L('入口から来た液体は、計量カップの下半分の周りを回ってから、カップの穴から噴流になって中へ入ります。面間は AMD DN 25 で 165 mm。下の通り道と上の通り道は仕切りで分かれています（中の形は推定）。', 'Liquid from the inlet flows round the lower half of the measuring cup, then enters through the cup’s holes as jets. Face-to-face length 165 mm for AMD DN 25. A partition separates the lower and upper passages (internal shape estimated).'),
     anchor: new THREE.Vector3(0, -60, 50),
   });
 
@@ -99,9 +100,9 @@ export function createImpeller() {
     const m = new THREE.Mesh(band(R_CUP_OUT, R_BODY - 0.5, -9, 3), steel({ color: 0xaab1ba }));
     group.add(m);
     info(m, {
-      id: 'partition', name: '仕切り',
-      material: 'ステンレス鋼',
-      role: '計量カップの外側の通り道を、入口側（下）と出口側（上）に分けます。液体は必ずカップの中を通り、羽根車を回してから出口へ向かいます。',
+      id: 'partition', name: L('仕切り', 'Partition'),
+      material: L('ステンレス鋼', 'Stainless steel'),
+      role: L('計量カップの外側の通り道を、入口側（下）と出口側（上）に分けます。液体は必ずカップの中を通り、羽根車を回してから出口へ向かいます。', 'Divides the passage around the measuring cup into an inlet side (lower) and an outlet side (upper), so the liquid must pass through the cup and turn the impeller before reaching the outlet.'),
       anchor: new THREE.Vector3(-R_BODY, -8, 0),
       estimate: true,
     });
@@ -124,9 +125,9 @@ export function createImpeller() {
     }
     group.add(g);
     info(g, {
-      id: 'cup', shell: true, defaultMode: 'ghost', name: '計量カップ（噴流の穴）',
-      material: 'ステンレス鋼（CrNiMo）',
-      role: '下の段の穴（入口）から、液体が斜めの噴流になって羽根車に当たります。噴流が複数あるので「マルチジェット」。羽根車を回した液体は上の段の穴から出ていきます。穴が周りに均等にあるので、羽根車に力が片寄らずにかかります。穴の数と形は推定です。',
+      id: 'cup', shell: true, defaultMode: 'ghost', name: L('計量カップ（噴流の穴）', 'Measuring cup (jet holes)'),
+      material: L('ステンレス鋼（CrNiMo）', 'Stainless steel (CrNiMo)'),
+      role: L('下の段の穴（入口）から、液体が斜めの噴流になって羽根車に当たります。噴流が複数あるので「マルチジェット」。羽根車を回した液体は上の段の穴から出ていきます。穴が周りに均等にあるので、羽根車に力が片寄らずにかかります。穴の数と形は推定です。', 'Liquid from the lower row of holes (inlet) strikes the impeller as angled jets; several jets make it a multi-jet meter. After turning the impeller the liquid leaves through the upper row of holes. The holes are evenly spaced round the cup so the force on the impeller is balanced. The number and shape of the holes are estimated.'),
       anchor: new THREE.Vector3(R_CUP_OUT, -30, 20),
       estimate: true,
     });
@@ -154,9 +155,9 @@ export function createImpeller() {
   }
   group.add(wheel);
   info(wheel, {
-    id: 'wheel', name: '羽根車',
-    material: '軸受は PTFE（90 °C まで）かグラファイト（180 °C まで）。羽根車の材質は資料に記載なし',
-    role: '噴流に押されて回る羽根車。回る速さが流れの速さ（＝流量）にほぼ比例するので、回った数を数えれば流量が分かります（速度で測る方式）。ただし液体が羽根の間をすり抜けたり、軸受の摩擦があったりするので、少ない流量や粘い液体では少なめに数えます。羽根の枚数と形は推定です。',
+    id: 'wheel', name: L('羽根車', 'Impeller'),
+    material: L('軸受は PTFE（90 °C まで）かグラファイト（180 °C まで）。羽根車の材質は資料に記載なし', 'Bearings PTFE (up to 90 °C) or graphite (up to 180 °C). Impeller material not stated in the documents'),
+    role: L('噴流に押されて回る羽根車。回る速さが流れの速さ（＝流量）にほぼ比例するので、回った数を数えれば流量が分かります（速度で測る方式）。ただし液体が羽根の間をすり抜けたり、軸受の摩擦があったりするので、少ない流量や粘い液体では少なめに数えます。羽根の枚数と形は推定です。', 'An impeller turned by the jets. Its speed is roughly proportional to the flow velocity (= flow rate), so counting its turns gives the flow (velocity principle). But liquid slips between the blades and the bearings have friction, so it under-reads at low flow and with viscous liquids. The number and shape of the blades are estimated.'),
     anchor: new THREE.Vector3(0, 12, 26),
     estimate: true,
   });
@@ -180,18 +181,18 @@ export function createImpeller() {
   }
   group.add(magnet);
   info(magnet, {
-    id: 'magnet', name: '駆動マグネット',
-    material: '永久磁石',
-    role: '羽根車の軸の上の磁石。計量室の密閉したふたごしに、表示部の従動マグネットを回します（資料: 信号は密閉したふたごしに磁気で伝える）。回転ピストン式の CONTOIL と同じしくみです。',
+    id: 'magnet', name: L('駆動マグネット', 'Drive magnet'),
+    material: L('永久磁石', 'Permanent magnet'),
+    role: L('羽根車の軸の上の磁石。計量室の密閉したふたごしに、表示部の従動マグネットを回します（資料: 信号は密閉したふたごしに磁気で伝える）。回転ピストン式の CONTOIL と同じしくみです。', 'A magnet on top of the impeller shaft. Through the sealed cover of the measuring part it turns the follower magnet of the register (documents: the signal is transmitted magnetically through the sealed cover). The same principle as the rotary piston CONTOIL.'),
     anchor: new THREE.Vector3(14, 22, 0),
   });
   {
     const lid = new THREE.Mesh(band(0, R_BODY, 24, 6), steel());
     group.add(lid);
     info(lid, {
-      id: 'lid', name: '密閉ぶた',
-      material: 'ステンレス鋼（非磁性）',
-      role: '液体の入っている計量部と、乾いた表示部を分けるふた。磁力だけが通り抜けます。',
+      id: 'lid', name: L('密閉ぶた', 'Sealed cover'),
+      material: L('ステンレス鋼（非磁性）', 'Stainless steel (non-magnetic)'),
+      role: L('液体の入っている計量部と、乾いた表示部を分けるふた。磁力だけが通り抜けます。', 'Separates the liquid-filled measuring part from the dry register. Only the magnetic force passes through.'),
       anchor: new THREE.Vector3(-R_BODY, 28, 0),
     });
   }
@@ -225,9 +226,9 @@ export function createImpeller() {
   }
   group.add(register);
   info(register, {
-    id: 'register', shell: true, defaultMode: 'ghost', name: '積算計（ローラー式）',
-    material: '樹脂のケース、数字ローラー',
-    role: '従動マグネットの回転を歯車で減らし、数字ローラーで積算量を出します（RW）。リードスイッチ（RV）や誘導式パルサー（IN / INA）で離れた所へ信号を出す形もあります。表示部は 360° 回せます。',
+    id: 'register', shell: true, defaultMode: 'ghost', name: L('積算計（ローラー式）', 'Register (roller counter)'),
+    material: L('樹脂のケース、数字ローラー', 'Plastic case, number rollers'),
+    role: L('従動マグネットの回転を歯車で減らし、数字ローラーで積算量を出します（RW）。リードスイッチ（RV）や誘導式パルサー（IN / INA）で離れた所へ信号を出す形もあります。表示部は 360° 回せます。', 'Gears reduce the rotation of the follower magnet and the number rollers show the total (RW). Versions with a reed switch (RV) or inductive pulser (IN / INA) send signals to remote equipment. The register can be rotated 360°.'),
     anchor: new THREE.Vector3(0, 70, 0),
   });
 

@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 import * as THREE from 'three';
 import { createSharedParts } from '../parts/index.js';
 import { VARIANTS } from '../variants.js';
@@ -46,7 +47,7 @@ export function createRotary() {
       m.userData.info = { name: p.name, material: p.material, role: p.role, estimate: p.estimate };
       pickables.push(m);
     }
-    labels.push({ text: p.estimate ? `${p.name}（推定）` : p.name, obj: p.root, pos: p.anchor, minor: !['piston', 'chamber', 'plate', 'driveMagnet', 'counter'].includes(p.id) });
+    labels.push({ text: p.estimate ? L(`${p.name}（推定）`, `${p.name} (est.)`) : p.name, obj: p.root, pos: p.anchor, minor: !['piston', 'chamber', 'plate', 'driveMagnet', 'counter'].includes(p.id) });
   }
 
   const state = { theta: 0.6, volume: 0, flow: 200, explode: 0, playing: true };

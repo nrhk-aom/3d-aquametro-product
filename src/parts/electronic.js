@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 import * as THREE from 'three';
 import { Part, plastic, metal, extrude, rect, disk, canvasTexture } from './common.js';
 
@@ -8,10 +9,10 @@ import { Part, plastic, metal, extrude, rect, disk, canvasTexture } from './comm
 export function createSensorBoard({ modules = false } = {}) {
   const p = new Part({
     id: 'sensorBoard',
-    name: '電子基板（回転センサー）',
-    material: 'ガラスエポキシ基板・電子部品',
+    name: L('電子基板（回転センサー）', 'Electronic board (rotation sensor)'),
+    material: L('ガラスエポキシ基板・電子部品', 'Glass-epoxy PCB, electronic components'),
     role:
-      '従動マグネットの真上にある基板。磁石の向きの変化をセンサーで読み取り、ピストンの回転数から体積と流量を計算して、表示や出力に送ります。資料には検出のしかたが書かれていないので、ここでは磁気センサー（ホール素子など）で描いています。',
+      L('従動マグネットの真上にある基板。磁石の向きの変化をセンサーで読み取り、ピストンの回転数から体積と流量を計算して、表示や出力に送ります。資料には検出のしかたが書かれていないので、ここでは磁気センサー（ホール素子など）で描いています。', 'A board directly above the follower magnet. Its sensors read the changing direction of the magnet, calculate volume and flow rate from the piston revolutions, and send them to the display and outputs. The documents do not describe the detection method, so magnetic sensors (such as Hall elements) are shown here.'),
     estimate: true,
     explode: new THREE.Vector3(0, 226, 0),
     anchor: new THREE.Vector3(26, 47, 10),
@@ -45,9 +46,9 @@ export function createSensorBoard({ modules = false } = {}) {
 export function createDisplay({ model = 'VZF II', extra = '' } = {}) {
   const p = new Part({
     id: 'display',
-    name: '液晶表示・操作ボタン',
-    material: '液晶・樹脂',
-    role: `${model} の表示部。積算量・リセットできる積算量・瞬間流量（棒グラフで負荷も）を表示し、ボタンで画面を切り替えます。${extra}画面の文字の並びとボタンの位置は推定です。`,
+    name: L('液晶表示・操作ボタン', 'LCD and buttons'),
+    material: L('液晶・樹脂', 'LCD, plastic'),
+    role: L(`${model} の表示部。積算量・リセットできる積算量・瞬間流量（棒グラフで負荷も）を表示し、ボタンで画面を切り替えます。${extra}画面の文字の並びとボタンの位置は推定です。`, `${model} display. Shows the total, a resettable total and the momentary flow rate (with a bar graph of the load); the buttons switch screens. ${extra}The screen layout and button positions are estimated.`),
     estimate: true,
     moving: true,
     explode: new THREE.Vector3(0, 250, 0),
@@ -109,9 +110,9 @@ export function createDisplay({ model = 'VZF II', extra = '' } = {}) {
 export function createTempSensor() {
   const p = new Part({
     id: 'tempSensor',
-    name: '温度センサー（Pt1000）',
-    material: 'ステンレスの保護管・白金測温抵抗体',
-    role: '本体の中の油の温度を測るセンサー。温度で体積を基準の温度での体積に直したり、設定した密度から質量を計算したりするのに使います（VZF II / VZFA II / VZF3）。取り付け位置は推定です。',
+    name: L('温度センサー（Pt1000）', 'Temperature sensor (Pt1000)'),
+    material: L('ステンレスの保護管・白金測温抵抗体', 'Stainless steel sheath, platinum resistance thermometer'),
+    role: L('本体の中の油の温度を測るセンサー。温度で体積を基準の温度での体積に直したり、設定した密度から質量を計算したりするのに使います（VZF II / VZFA II / VZF3）。取り付け位置は推定です。', 'Measures the temperature of the oil in the meter. Used to convert volume to volume at reference temperature and to calculate mass from a set density (VZF II / VZFA II / VZF3). The mounting position is estimated.'),
     estimate: true,
     explode: new THREE.Vector3(60, 200, 0),
     anchor: new THREE.Vector3(30, 40, -26),

@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 import * as THREE from 'three';
 import { Part, metal, ring } from './common.js';
 import { G } from '../kinematics.js';
@@ -15,10 +16,10 @@ function alongX(geo, side) {
 export function createHousing() {
   const p = new Part({
     id: 'housing',
-    name: 'ハウジング（本体）',
-    material: '黄銅の鋳物（フランジ形は球状黒鉛鋳鉄 GJS 400-15）、外側は赤のエナメル塗装（RAL 3013）',
+    name: L('ハウジング（本体）', 'Housing'),
+    material: L('黄銅の鋳物（フランジ形は球状黒鉛鋳鉄 GJS 400-15）、外側は赤のエナメル塗装（RAL 3013）', 'Cast brass (flanged version: nodular cast iron GJS 400-15), enamelled red outside (RAL 3013)'),
     role:
-      '配管につなぐ本体。上から見て丸い、背の低い胴の下寄りに、左右の接続ねじ（G 3/4）が短く出ています。左（入口）から入った油は本体の下の流路を通って計量室の入口ポートへ上がり、計量室を出た油は出口ポートから下の流路を通って右（出口）へ出ます。DN15 のねじ込み形で、ねじの端から端まで 165 mm、幅 105 mm（カタログの寸法表）。',
+      L('配管につなぐ本体。上から見て丸い、背の低い胴の下寄りに、左右の接続ねじ（G 3/4）が短く出ています。左（入口）から入った油は本体の下の流路を通って計量室の入口ポートへ上がり、計量室を出た油は出口ポートから下の流路を通って右（出口）へ出ます。DN15 のねじ込み形で、ねじの端から端まで 165 mm、幅 105 mm（カタログの寸法表）。', 'The body that connects to the pipeline: a low, round body with short threaded ends (G 3/4) on the left and right, near the bottom. Oil entering on the left (inlet) runs through the channel in the bottom of the housing and rises to the inlet port of the measuring chamber; oil leaving the chamber through the outlet port runs through the lower channel and out on the right (outlet). DN 15 with threaded ends: 165 mm end to end, 105 mm wide (catalogue dimension table).'),
     anchor: new THREE.Vector3(-30, G.bottomY + 10, 40),
     capColor: 0xd9b46a,
   });

@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 import * as THREE from 'three';
 import { Part, metal, disk } from './common.js';
 import { magnetDisk } from './driveMagnet.js';
@@ -6,9 +7,9 @@ import { magnetDisk } from './driveMagnet.js';
 export function createFollowerMagnet() {
   const p = new Part({
     id: 'followerMagnet',
-    name: '従動マグネット',
-    material: '永久磁石',
-    role: '積算計の底にある磁石。上ぶたの向こうの駆動マグネットに引き寄せられ、ピストンと同じ回数だけ回ります。この回転が歯車で積算計へ伝わります。',
+    name: L('従動マグネット', 'Follower magnet'),
+    material: L('永久磁石', 'Permanent magnet'),
+    role: L('積算計の底にある磁石。上ぶたの向こうの駆動マグネットに引き寄せられ、ピストンと同じ回数だけ回ります。この回転が歯車で積算計へ伝わります。', 'A magnet in the base of the register. Attracted by the drive magnet beyond the top cover, it turns as many times as the piston. The gears pass this rotation on to the counter.'),
     chamberFrame: true,
     moving: true,
     explode: new THREE.Vector3(0, 212, 0),

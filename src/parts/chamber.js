@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 import * as THREE from 'three';
 import { Part, metal, extrude, circlePath, ring, disk } from './common.js';
 import { G } from '../kinematics.js';
@@ -6,10 +7,10 @@ import { G } from '../kinematics.js';
 export function createChamber() {
   const p = new Part({
     id: 'chamber',
-    name: '計量室',
-    material: '黄銅 または アルミ青銅（PN40 はステンレス）',
+    name: L('計量室', 'Measuring chamber'),
+    material: L('黄銅 または アルミ青銅（PN40 はステンレス）', 'Brass or aluminium bronze (stainless steel for PN 40)'),
     role:
-      '外壁（内径）と中心のハブにはさまれた輪の形の部屋。床には仕切り板の両側に入口ポートと出口ポートがあります。ピストンが 1 周すると、この部屋の決まった体積（VZO 15 で 12 cm³）が入口から出口へ送られます。',
+      L('外壁（内径）と中心のハブにはさまれた輪の形の部屋。床には仕切り板の両側に入口ポートと出口ポートがあります。ピストンが 1 周すると、この部屋の決まった体積（VZO 15 で 12 cm³）が入口から出口へ送られます。', 'A ring-shaped chamber between the outer wall and the central hub. In its floor, the inlet port and outlet port lie on either side of the separating plate. Each revolution of the piston moves a fixed volume of this chamber (12 cm³ for VZO 15) from inlet to outlet.'),
     chamberFrame: true,
     explode: new THREE.Vector3(0, 46, 0),
     anchor: new THREE.Vector3(0, 6, 36),

@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 import * as THREE from 'three';
 import { Part, metal, extrude, circlePath, ring } from './common.js';
 import { G } from '../kinematics.js';
@@ -6,10 +7,10 @@ import { G } from '../kinematics.js';
 export function createCover() {
   const p = new Part({
     id: 'cover',
-    name: '計量室ふた',
-    material: '黄銅',
+    name: L('計量室ふた', 'Measuring chamber cover'),
+    material: L('黄銅', 'Brass'),
     role:
-      '計量室の上を閉じるふた。下面の中心に固定ガイド（輪）が出ていて、ガイドローラーがこの周りを転がります。中心の穴をドライバーの軸が通ります。',
+      L('計量室の上を閉じるふた。下面の中心に固定ガイド（輪）が出ていて、ガイドローラーがこの周りを転がります。中心の穴をドライバーの軸が通ります。', 'Closes the top of the measuring chamber. A fixed guide (ring) projects from the centre of its underside, and the guide roller rolls round it. The driver shaft passes through the central hole.'),
     explode: new THREE.Vector3(0, 132, 0),
     anchor: new THREE.Vector3(-30, 29.5, 20),
   });

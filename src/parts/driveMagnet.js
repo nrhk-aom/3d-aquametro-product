@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 import * as THREE from 'three';
 import { Part, metal, extrude, halfDisk } from './common.js';
 
@@ -11,10 +12,10 @@ export function magnetDisk(part, y0, h, parent) {
 export function createDriveMagnet() {
   const p = new Part({
     id: 'driveMagnet',
-    name: '駆動マグネット',
-    material: '永久磁石',
+    name: L('駆動マグネット', 'Drive magnet'),
+    material: L('永久磁石', 'Permanent magnet'),
     role:
-      'ドライバーの軸の先に付いた磁石（赤が N 極、青が S 極）。油の中で回り、磁力で上ぶたの向こうにある積算計の従動マグネットを同じ速さで回します（マグネットカップリング）。軸が本体を突き抜けないので、油が漏れません。',
+      L('ドライバーの軸の先に付いた磁石（赤が N 極、青が S 極）。油の中で回り、磁力で上ぶたの向こうにある積算計の従動マグネットを同じ速さで回します（マグネットカップリング）。軸が本体を突き抜けないので、油が漏れません。', 'A magnet on the end of the driver shaft (red: north pole, blue: south pole). It turns in the oil and, by magnetic force, turns the register’s follower magnet on the other side of the top cover at the same speed (magnetic coupling). No shaft passes through the housing, so no oil can leak.'),
     chamberFrame: true,
     moving: true,
     explode: new THREE.Vector3(0, 146, 0),

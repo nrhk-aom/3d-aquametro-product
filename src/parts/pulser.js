@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 import * as THREE from 'three';
 import { Part, plastic, metal, extrude, circlePath, disk } from './common.js';
 import { GEAR_A, GEAR_B, GEAR_B_POS } from './gears.js';
@@ -9,11 +10,11 @@ export function createPulser(kind) {
   const rv = kind === 'RV';
   const p = new Part({
     id: 'pulser',
-    name: rv ? 'パルス発信器（リードスイッチ RV）' : 'パルス発信器（誘導形 IN）',
-    material: rv ? '磁石・リードスイッチ' : '金属の円板・誘導形センサー',
+    name: rv ? L('パルス発信器（リードスイッチ RV）', 'Reed pulser (RV)') : L('パルス発信器（誘導形 IN）', 'Inductive pulser (IN)'),
+    material: rv ? L('磁石・リードスイッチ', 'Magnet, reed switch') : L('金属の円板・誘導形センサー', 'Metal disc, inductive sensor'),
     role: rv
-      ? '歯車と一緒に回る円板の磁石が近づくたびにリードスイッチが閉じ、1 パルス送ります（VZO 15 では 0.1 L または 1 L ごと）。電源がいらず、離れた場所で積算するのに使います。円板と接点の位置は推定です。'
-      : '切り欠きのある金属の円板が歯車と一緒に回り、誘導形センサー（NAMUR、5〜25 V）がその切り欠きを数えます（VZO 15 では 0.01 L ごと）。細かいパルスが出るので、バーナーの制御などに使います。円板とセンサーの位置は推定です。',
+      ? L('歯車と一緒に回る円板の磁石が近づくたびにリードスイッチが閉じ、1 パルス送ります（VZO 15 では 0.1 L または 1 L ごと）。電源がいらず、離れた場所で積算するのに使います。円板と接点の位置は推定です。', 'Each time the magnet on a disc turning with the gears passes, the reed switch closes and sends one pulse (every 0.1 L or 1 L on VZO 15). Needs no power supply; used for remote totalising. The positions of the disc and contact are estimated.')
+      : L('切り欠きのある金属の円板が歯車と一緒に回り、誘導形センサー（NAMUR、5〜25 V）がその切り欠きを数えます（VZO 15 では 0.01 L ごと）。細かいパルスが出るので、バーナーの制御などに使います。円板とセンサーの位置は推定です。', 'A slotted metal disc turns with the gears and an inductive sensor (NAMUR, 5–25 V) counts the slots (every 0.01 L on VZO 15). The fine pulse resolution suits applications such as burner control. The positions of the disc and sensor are estimated.'),
     estimate: true,
     moving: true,
     explode: new THREE.Vector3(0, 236, 0),

@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 import * as THREE from 'three';
 import { Part, metal, disk, extrude, rect } from './common.js';
 
@@ -20,9 +21,9 @@ function screws(p, r, n, a0, yHead, shank) {
 export function createCoverScrews() {
   const p = new Part({
     id: 'coverScrews',
-    name: 'ねじ（計量室ふた）',
-    material: 'ステンレス',
-    role: '計量室ふたを計量室のつばに留める 4 本のねじ。これを外すと計量室の中を掃除できます。',
+    name: L('ねじ（計量室ふた）', 'Screws (measuring chamber cover)'),
+    material: L('ステンレス', 'Stainless steel'),
+    role: L('計量室ふたを計量室のつばに留める 4 本のねじ。これを外すと計量室の中を掃除できます。', 'Four screws that fix the measuring chamber cover to the chamber flange. Remove them to clean the inside of the chamber.'),
     explode: new THREE.Vector3(0, 150, 0),
     anchor: new THREE.Vector3(27, 31.5, 27),
   });
@@ -34,9 +35,9 @@ export function createCoverScrews() {
 export function createLidScrews() {
   const p = new Part({
     id: 'lidScrews',
-    name: 'ねじ（上ぶた）',
-    material: 'ステンレス',
-    role: '上ぶたと大ガスケットをハウジングのつばに締め付ける 6 本のねじ。',
+    name: L('ねじ（上ぶた）', 'Screws (top cover)'),
+    material: L('ステンレス', 'Stainless steel'),
+    role: L('上ぶたと大ガスケットをハウジングのつばに締め付ける 6 本のねじ。', 'Six screws that clamp the top cover and the big gasket to the housing flange.'),
     explode: new THREE.Vector3(0, 196, 0),
     anchor: new THREE.Vector3(45, 40, 0),
   });

@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 // 部品の一覧。並びは「組み立てる順」（下から上）で、画面の部品リストもこの順に出す
 import { createHousing } from './housing.js';
 import { createCouplings } from './couplings.js';
@@ -36,6 +37,6 @@ export function createSharedParts() {
 
 // 部品のまとまり（画面の部品リストの見出し）。表示部は機種ごとに variants.js で決まる
 export const SHARED_GROUPS = [
-  { name: '本体', ids: ['housing', 'couplings', 'strainer', 'smallGasket', 'bigGasket', 'topLid', 'lidScrews'] },
-  { name: '計量部（流れを測る部分・全機種共通）', ids: ['chamber', 'plate', 'piston', 'roller', 'driver', 'cover', 'coverScrews', 'driveMagnet'] },
+  { name: L('本体', 'Housing'), ids: ['housing', 'couplings', 'strainer', 'smallGasket', 'bigGasket', 'topLid', 'lidScrews'] },
+  { name: L('計量部（流れを測る部分・全機種共通）', 'Measuring part (common to all models)'), ids: ['chamber', 'plate', 'piston', 'roller', 'driver', 'cover', 'coverScrews', 'driveMagnet'] },
 ];

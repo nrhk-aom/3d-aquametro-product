@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 import * as THREE from 'three';
 import { TAU } from './liquids.js';
 import { createPartSet } from './partset.js';
@@ -65,7 +66,7 @@ export function createCoriolis() {
         pickables.push(o);
       }
     });
-    if (i.label !== false) labels.push({ text: i.estimate ? `${i.name}（推定）` : i.name, obj, pos: i.anchor });
+    if (i.label !== false) labels.push({ text: i.estimate ? L(`${i.name}（推定）`, `${i.name} (est.)`) : i.name, obj, pos: i.anchor });
     return obj;
   };
 
@@ -114,9 +115,9 @@ export function createCoriolis() {
     group.add(g);
     info(g, {
       id: 'flanges',
-      name: 'フランジ（DN 15）',
-      material: 'ステンレス鋼（接液部 1.4571 / SS 316Ti）',
-      role: '配管につなぐ口。面間（フランジの端から端まで）は 220 mm で、フランジは DIN EN 1092-1。入口と出口は配管の向きでどちらでも構いませんが、ここでは左を入口にしています。',
+      name: L('フランジ（DN 15）', 'Flanges (DN 15)'),
+      material: L('ステンレス鋼（接液部 1.4571 / SS 316Ti）', 'Stainless steel (wetted parts 1.4571 / SS 316Ti)'),
+      role: L('配管につなぐ口。面間（フランジの端から端まで）は 220 mm で、フランジは DIN EN 1092-1。入口と出口は配管の向きでどちらでも構いませんが、ここでは左を入口にしています。', 'The pipe connections. Face-to-face length is 220 mm; flanges to DIN EN 1092-1. Either end can be the inlet depending on the piping; here the left side is the inlet.'),
       anchor: new THREE.Vector3(-102, 52, 0),
     });
   }
@@ -128,9 +129,9 @@ export function createCoriolis() {
     group.add(block);
     info(block, {
       id: 'block',
-      name: '分流ブロック',
-      material: 'ステンレス鋼',
-      role: '入口から来た液体を 2 本の管に半分ずつ分け、出口側でまた 1 本にまとめます。管の根元をがっちり固定する「固定端」でもあり、管はここを支点にして振れます。',
+      name: L('分流ブロック', 'Flow splitter'),
+      material: L('ステンレス鋼', 'Stainless steel'),
+      role: L('入口から来た液体を 2 本の管に半分ずつ分け、出口側でまた 1 本にまとめます。管の根元をがっちり固定する「固定端」でもあり、管はここを支点にして振れます。', 'Splits the incoming liquid equally between the two tubes and joins it again on the outlet side. It is also the rigid clamp at the tube roots, the pivot about which the tubes vibrate.'),
       anchor: new THREE.Vector3(0, 10, 26),
       estimate: true,
     });
@@ -163,19 +164,19 @@ export function createCoriolis() {
     group.add(fm);
     info(fm, {
       id: 'fluid',
-      name: '管の中の液体',
-      role: '2 本の管に半分ずつ分かれて流れる液体。管を透明にすると見えます。液体が重い（密度が大きい）ほど、振動する質量が増えて振動数が下がります。',
+      name: L('管の中の液体', 'Liquid in the tubes'),
+      role: L('2 本の管に半分ずつ分かれて流れる液体。管を透明にすると見えます。液体が重い（密度が大きい）ほど、振動する質量が増えて振動数が下がります。', 'The liquid, split equally between the two tubes. Make the tubes transparent to see it. The heavier (denser) the liquid, the greater the vibrating mass and the lower the frequency.'),
       anchor: new THREE.Vector3(-30, -40, sg * TUBE_Z),
       label: false,
     });
     tubes.push({ sg, curve, mesh: m, fluid: fm });
     info(m, {
       id: 'tubes',
-      partName: '測定管（2 本）',
-      name: sg > 0 ? '測定管（奥）' : '測定管（手前）',
-      material: 'ステンレス鋼（1.4571 / SS 316Ti）、肉厚を厚くした精密管',
+      partName: L('測定管（2 本）', 'Measuring tubes (2)'),
+      name: sg > 0 ? L('測定管（奥）', 'Measuring tube (rear)') : L('測定管（手前）', 'Measuring tube (front)'),
+      material: L('ステンレス鋼（1.4571 / SS 316Ti）、肉厚を厚くした精密管', 'Stainless steel (1.4571 / SS 316Ti), thick-walled precision tubes'),
       role:
-        '液体が通る 2 本の管。根元を固定したまま、駆動コイルで 2 本を逆向きに（音叉のように）振動させます。流れがないと管全体が同じ時刻に振れますが、流れがあるとコリオリ力で入口側と出口側の振れる時刻がずれ、管がわずかにねじれます。資料には管の形の図がないため、輪の形は推定です（取扱説明書は「計量ループを下向きに」付けるよう書いています）。',
+        L('液体が通る 2 本の管。根元を固定したまま、駆動コイルで 2 本を逆向きに（音叉のように）振動させます。流れがないと管全体が同じ時刻に振れますが、流れがあるとコリオリ力で入口側と出口側の振れる時刻がずれ、管がわずかにねじれます。資料には管の形の図がないため、輪の形は推定です（取扱説明書は「計量ループを下向きに」付けるよう書いています）。', 'The two tubes the liquid flows through. With their roots clamped, the drive coil makes them vibrate against each other (like a tuning fork). Without flow the whole tube swings in phase; with flow the Coriolis force shifts the timing of the inlet and outlet sides, and the tubes twist slightly. The documents have no drawing of the tube shape, so the loop shape is estimated (the operating instructions say to install with the measuring loops pointing down).'),
       anchor: new THREE.Vector3(sg * 4, -150, sg * TUBE_Z),
       estimate: true,
       label: sg > 0,
@@ -208,9 +209,9 @@ export function createCoriolis() {
     for (const m of [mag, coil])
       info(m, {
         id: 'drive',
-        name: '駆動コイルと磁石',
-        material: '銅線のコイル、永久磁石',
-        role: '2 本の管の間（輪の底）にあって、電流で 2 本を周期的に引き寄せたり離したりし、管をその固有振動数で振動させ続けます（電磁式の駆動）。振動数は変換器（AOM-CMT45）が自動で合わせます。位置は推定です。',
+        name: L('駆動コイルと磁石', 'Drive coil and magnet'),
+        material: L('銅線のコイル、永久磁石', 'Copper wire coil, permanent magnet'),
+        role: L('2 本の管の間（輪の底）にあって、電流で 2 本を周期的に引き寄せたり離したりし、管をその固有振動数で振動させ続けます（電磁式の駆動）。振動数は変換器（AOM-CMT45）が自動で合わせます。位置は推定です。', 'Sits between the two tubes (at the bottom of the loops) and, driven by current, pulls them together and apart periodically to keep them vibrating at their natural frequency (electromagnetic drive). The transmitter (AOM-CMT45) tracks the frequency automatically. The position is estimated.'),
         anchor: new THREE.Vector3(0, -160, 0),
         estimate: true,
         label: m === mag,
@@ -232,10 +233,10 @@ export function createCoriolis() {
     for (const m of [a, b])
       info(m, {
         id: 'pickups',
-        partName: 'センサー（入口側・出口側）',
-        name: side < 0 ? '入口側センサー' : '出口側センサー',
-        material: 'コイルと磁石（速度センサー）',
-        role: `${side < 0 ? '入口' : '出口'}側の脚にある振れのセンサー。2 本の管がすれ違う速さを電圧として拾います。資料には「本体の中の 2 つのセンサーが振れを拾い、2 つの信号の時間差が質量流量に比例する」とあります。位置は推定です。`,
+        partName: L('センサー（入口側・出口側）', 'Sensors (inlet, outlet)'),
+        name: side < 0 ? L('入口側センサー', 'Inlet sensor') : L('出口側センサー', 'Outlet sensor'),
+        material: L('コイルと磁石（速度センサー）', 'Coil and magnet (velocity sensor)'),
+        role: L(`${side < 0 ? '入口' : '出口'}側の脚にある振れのセンサー。2 本の管がすれ違う速さを電圧として拾います。資料には「本体の中の 2 つのセンサーが振れを拾い、2 つの信号の時間差が質量流量に比例する」とあります。位置は推定です。`, `Vibration sensor on the ${side < 0 ? 'inlet' : 'outlet'} leg. It picks up the relative velocity of the two tubes as a voltage. The documents say that two sensors in the body pick up the vibration and the time difference between their signals is proportional to the mass flow. The position is estimated.`),
         anchor: new THREE.Vector3(x + side * 8, PICK_Y, 0),
         estimate: true,
         label: m === a,
@@ -247,9 +248,9 @@ export function createCoriolis() {
     group.add(t);
     info(t, {
       id: 'temp',
-      name: '温度センサー',
-      material: '測温抵抗体（種類は資料に記載なし）',
-      role: '温度は出力する量の 1 つです。温度で管の硬さ（ばね）が変わり振動数や感度が変わるので、変換器はその補正にも使います（一般的なコリオリ式の考え方）。位置は推定です。',
+      name: L('温度センサー', 'Temperature sensor'),
+      material: L('測温抵抗体（種類は資料に記載なし）', 'Resistance thermometer (type not stated in the documents)'),
+      role: L('温度は出力する量の 1 つです。温度で管の硬さ（ばね）が変わり振動数や感度が変わるので、変換器はその補正にも使います（一般的なコリオリ式の考え方）。位置は推定です。', 'Temperature is one of the outputs. Temperature changes the tube stiffness, which changes frequency and sensitivity, so the transmitter also uses it for compensation (general Coriolis practice). The position is estimated.'),
       anchor: new THREE.Vector3(0, -24, 10),
       estimate: true,
     });
@@ -289,9 +290,9 @@ export function createCoriolis() {
     id: 'shell',
     shell: true,
     defaultMode: 'ghost',
-    name: 'ケース',
-    material: 'ステンレス鋼 SS 304',
-    role: '管とセンサーを包む密閉のケース（保護等級 IP66）。中で管だけが振動しています。外から見ても何も動いていないように見えるのがコリオリ式の特徴です（資料: 摩耗する動く部品がない）。形は寸法表の大きさに合わせた推定です。',
+    name: L('ケース', 'Housing'),
+    material: L('ステンレス鋼 SS 304', 'Stainless steel SS 304'),
+    role: L('管とセンサーを包む密閉のケース（保護等級 IP66）。中で管だけが振動しています。外から見ても何も動いていないように見えるのがコリオリ式の特徴です（資料: 摩耗する動く部品がない）。形は寸法表の大きさに合わせた推定です。', 'Sealed housing around the tubes and sensors (protection class IP66). Only the tubes vibrate inside. From outside nothing seems to move, which is typical of a Coriolis meter (documents: no moving parts to wear). The shape is estimated to match the dimension table.'),
     anchor: new THREE.Vector3(66, -60, 40),
     estimate: true,
   });
@@ -322,10 +323,10 @@ export function createCoriolis() {
   group.add(tx);
   info(tx, {
     id: 'transmitter',
-    name: '変換器 AOM-CMT45（表示付き）',
-    material: 'アルミのケース、カラー液晶（バックライト付き、オプション）',
+    name: L('変換器 AOM-CMT45（表示付き）', 'Transmitter AOM-CMT45 (with display)'),
+    material: L('アルミのケース、カラー液晶（バックライト付き、オプション）', 'Aluminium housing, colour LCD (backlit, optional)'),
     role:
-      '駆動コイルに電流を送って管を振動させ続け、2 つのセンサーの信号の時間差から質量流量を、振動数から密度を計算します。体積流量（= 質量 ÷ 密度）と温度も出します。出力はパルス／状態の 2 点、Modbus RTU（RS-485）、オプションで 4–20 mA を 2 点。電源 DC 12–24 V、M12 の 12 ピンコネクター。',
+      L('駆動コイルに電流を送って管を振動させ続け、2 つのセンサーの信号の時間差から質量流量を、振動数から密度を計算します。体積流量（= 質量 ÷ 密度）と温度も出します。出力はパルス／状態の 2 点、Modbus RTU（RS-485）、オプションで 4–20 mA を 2 点。電源 DC 12–24 V、M12 の 12 ピンコネクター。', 'Feeds current to the drive coil to keep the tubes vibrating, and calculates mass flow from the time difference between the two sensor signals and density from the frequency. Also outputs volume flow (= mass ÷ density) and temperature. Outputs: 2 × pulse/status, Modbus RTU (RS-485), optional 2 × 4–20 mA. Power supply 12–24 V DC, M12 12-pin connector.'),
     anchor: new THREE.Vector3(0, 60, 0),
   });
 

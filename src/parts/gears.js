@@ -1,3 +1,4 @@
+import { L } from '../i18n.js';
 import * as THREE from 'three';
 import { Part, plastic, extrude, gearShape, disk, metal } from './common.js';
 
@@ -9,9 +10,9 @@ export const GEAR_B_POS = { x: -12.6, z: 16.8 };
 export function createGears() {
   const p = new Part({
     id: 'gears',
-    name: '歯車列（減速）',
-    material: '樹脂',
-    role: '従動マグネットの速い回転を歯車で減速して、数字ドラムと針に伝えます。ピストン 1 回転 = 12 cm³ になるように歯数が決めてあります。',
+    name: L('歯車列（減速）', 'Reduction gear train'),
+    material: L('樹脂', 'Plastic'),
+    role: L('従動マグネットの速い回転を歯車で減速して、数字ドラムと針に伝えます。ピストン 1 回転 = 12 cm³ になるように歯数が決めてあります。', 'Reduces the fast rotation of the follower magnet and passes it to the number drums and pointer. The tooth counts are chosen so that one piston revolution = 12 cm³.'),
     moving: true,
     explode: new THREE.Vector3(0, 226, 0),
     anchor: new THREE.Vector3(GEAR_B_POS.x - 14, 46, GEAR_B_POS.z),
