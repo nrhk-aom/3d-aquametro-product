@@ -1,6 +1,6 @@
-name: ビルドの確認
+name: ビルドと日英切り替えの確認
 
-# PR ごとにビルドできることを確認する。公開 (デプロイ) はしない。
+# PR ごとに、日英切り替えに漏れがないこととビルドできることを確認する。公開 (デプロイ) はしない。
 on:
   pull_request:
     branches: [main]
@@ -18,4 +18,5 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run check:i18n # 日本語・英語の切り替えに漏れがないか
       - run: npm run build
