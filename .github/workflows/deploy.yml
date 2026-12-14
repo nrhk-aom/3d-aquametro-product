@@ -24,6 +24,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run check:i18n # 日本語・英語の切り替えに漏れがないか
       - run: npm run build
       - uses: actions/upload-pages-artifact@v4
         with:

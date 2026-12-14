@@ -106,9 +106,9 @@ function addSwitcher() {
   const box = document.createElement('div');
   box.id = 'lang-switch';
   box.setAttribute('role', 'group');
-  box.setAttribute('aria-label', 'Language / 言語');
+  box.setAttribute('aria-label', 'Language / 言語'); // i18n-ignore: 両方の言語で書く
   for (const [l, t] of [
-    ['ja', '日本語'],
+    ['ja', '日本語'], // i18n-ignore: 言語の名前はその言語で書く
     ['en', 'English'],
   ]) {
     const b = document.createElement('button');
