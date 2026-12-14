@@ -40,6 +40,22 @@
       </div>
     </div>
 
+    <div id="stepper" hidden>
+      <div class="st-head">
+        <span id="st-count"></span>
+        <button id="st-close" aria-label="分解の手順を終わる">×</button>
+      </div>
+      <div class="st-bar"><i id="st-bar"></i></div>
+      <h3 id="st-title"></h3>
+      <p class="st-note" id="st-note"></p>
+      <p id="st-role"></p>
+      <p class="est-note" id="st-est" hidden>この部品の形と位置は、資料に説明がないため推定で描いています。</p>
+      <div class="row">
+        <button id="st-prev">← 前へ</button>
+        <button id="st-next" class="primary">次へ →</button>
+      </div>
+    </div>
+
     <aside id="panel" class="open">
       <button id="panel-toggle" aria-label="メニューを開閉">≡ メニュー</button>
       <div class="panel-body">
@@ -73,6 +89,8 @@
             <button id="btn-assemble">組み立てる</button>
             <button id="btn-explode">分解する</button>
           </div>
+          <div class="row"><button id="btn-steps" class="primary">1 つずつ分解する</button></div>
+          <p class="hint">「次へ」「前へ」で部品を 1 つずつ外し、外す部品とその役目を説明します。</p>
         </section>
 
         <section>

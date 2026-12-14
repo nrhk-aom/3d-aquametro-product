@@ -13,6 +13,9 @@ export default {
   入口から油が入ってふくらむ区画: 'Chamber filling from the inlet',
   出口へ押し出される区画: 'Chamber emptying to the outlet',
   閉じる: 'Close',
+  分解の手順を終わる: 'End the disassembly steps',
+  '← 前へ': '← Back',
+  '次へ →': 'Next →',
   'この部品の形と位置は、資料に説明がないため推定で描いています。':
     'The shape and position of this part are estimated, because the published documents do not describe it.',
   この部品だけ見る: 'Show this part only',
@@ -36,6 +39,9 @@ export default {
   分解: 'Exploded',
   組み立て: 'Assembled',
   組み立てる: 'Assemble',
+  '1 つずつ分解する': 'Step-by-step disassembly',
+  '「次へ」「前へ」で部品を 1 つずつ外し、外す部品とその役目を説明します。':
+    'Remove the parts one at a time with Next and Back, with an explanation of each part and what it does.',
   断面: 'Section',
   前後に: 'Front/back',
   左右に: 'Left/right',
