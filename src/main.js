@@ -8,6 +8,7 @@ import { clipPlane, clipState, setClipping } from './parts/common.js';
 import { createFluid } from './fluid.js';
 import { CYCLE_VOLUME_L, TAU, G } from './kinematics.js';
 import { setupAR } from './ar.js';
+import { createStepper } from './steps.js';
 import { L, locale, localizePage } from './i18n.js';
 import EN from './i18n/index-en.js';
 
@@ -140,13 +141,22 @@ if (isMobile) $('panel').classList.remove('open');
 
 // 分解
 const explodeInput = $('explode');
-explodeInput.addEventListener('input', () => (state.explodeTarget = explodeInput.value / 100));
+explodeInput.addEventListener('input', () => {
+  stepper.stop();
+  state.explodeTarget = explodeInput.value / 100;
+});
 const setExplode = (k) => {
   state.explodeTarget = k;
   explodeInput.value = k * 100;
 };
-$('btn-assemble').addEventListener('click', () => setExplode(0));
-$('btn-explode').addEventListener('click', () => setExplode(1));
+$('btn-assemble').addEventListener('click', () => {
+  stepper.stop();
+  setExplode(0);
+});
+$('btn-explode').addEventListener('click', () => {
+  stepper.stop();
+  setExplode(1);
+});
 
 // 断面
 const CLIP_AXES = {
@@ -288,7 +298,9 @@ for (const v of VARIANTS) {
   b.addEventListener('click', () => {
     if (comparing) setCompare(false);
     useVariant(v.id);
-    showChanged();
+    // 1 つずつ分解している途中なら、選んだ機種で手順をはじめからやり直す
+    if (stepper.on) stepper.start();
+    else showChanged();
   });
   $('variants').appendChild(b);
   variantButtons.set(v.id, b);
@@ -309,6 +321,7 @@ function showChanged() {
 let comparing = false;
 const tags = new Map();
 function setCompare(on) {
+  if (on) stepper.stop();
   comparing = on;
   $('btn-compare').textContent = on ? L('並べるのをやめる', 'Stop comparing') : L('全機種の表示部を並べて比べる', 'Compare the registers of all models side by side');
   $('btn-compare').classList.toggle('on', on);
@@ -394,7 +407,8 @@ function useVariant(id) {
 let selected = null;
 function select(p, focus = false) {
   if (selected) {
-    selected.setHighlight(false);
+    // 分解の手順で今外している部品は光らせたままにする
+    if (selected !== stepper.current) selected.setHighlight(false);
     rows.get(selected).row.classList.remove('selected');
   }
   selected = p;
@@ -414,6 +428,7 @@ function select(p, focus = false) {
 // 中の部品を選んだときは、外側の部品を透かして見えるようにする
 const SHELLS = ['housing', 'chamber', 'cover', 'coverScrews', 'smallGasket', 'bigGasket', 'topLid', 'lidScrews', 'registerCase'];
 function reveal(p) {
+  stepper.stop();
   setExplode(0);
   for (const id of SHELLS) if (byId[id] && id !== p.id && byId[id].mode === 'solid') setMode(byId[id], 'ghost');
   if (p.mode !== 'solid') setMode(p, 'solid');
@@ -447,11 +462,11 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 // ------------------------------------------------------------------ 視点
 
 const tween = { t: 1, from: null, to: null };
-function flyTo(pos, target) {
+function flyTo(pos, target, { fit: autoFit = true } = {}) {
   tween.from = { pos: camera.position.clone(), target: controls.target.clone() };
   const t = new THREE.Vector3(...target);
   // 縦長の画面（スマホ）では引いて全体が入るようにする
-  const fit = Math.max(1, 1.15 / camera.aspect);
+  const fit = autoFit ? Math.max(1, 1.15 / camera.aspect) : 1;
   tween.to = { pos: new THREE.Vector3(...pos).sub(t).multiplyScalar(fit).add(t), target: t };
   tween.t = 0;
 }
@@ -510,9 +525,31 @@ const VIEWS = {
 };
 for (const b of document.querySelectorAll('[data-view]'))
   b.addEventListener('click', () => {
+    stepper.stop();
     if (comparing) setCompare(false);
     VIEWS[b.dataset.view]();
   });
+
+// 1 つずつ分解する
+const stepper = createStepper({
+  camera,
+  getParts: () => parts,
+  getVariant: () => variant,
+  setMode,
+  baseMode,
+  flyTo,
+  onStart() {
+    if (comparing) setCompare(false);
+    select(null);
+    flashUntil = 0;
+    for (const p of parts) if (p.register) p.setHighlight(false);
+    setExplode(0);
+    setClip(false);
+    setModes(baseMode);
+    if (isMobile) $('panel').classList.remove('open');
+  },
+});
+$('btn-steps').addEventListener('click', () => stepper.start());
 
 camera.position.set(230, 160, 280);
 controls.target.set(25, -5, 0);
@@ -544,8 +581,12 @@ function frame(time, xrFrame) {
 
   state.explode += (state.explodeTarget - state.explode) * Math.min(1, dt * 5);
   if (Math.abs(state.explodeTarget - state.explode) < 1e-4) state.explode = state.explodeTarget;
+  stepper.update(dt);
+  let lifted = 0;
   for (const p of parts) {
-    p.setExplode(state.explode);
+    const k = Math.max(state.explode, stepper.lift(p));
+    if (p.id !== 'couplings') lifted = Math.max(lifted, k);
+    p.setExplode(k);
     p.update(state);
   }
   if (comparing) for (const { list } of variantSets.values()) for (const p of list) if (!parts.includes(p)) p.update(state);
@@ -556,7 +597,7 @@ function frame(time, xrFrame) {
     for (const p of parts) if (p.register && p !== selected) p.setHighlight(on);
     if (now >= flashUntil) flashUntil = 0;
   }
-  fluid.update(state.theta, byId.chamber.root.position, state.explode);
+  fluid.update(state.theta, byId.chamber.root.position, lifted);
 
   // WebXR の間は端末の動きが視点になる
   if (!ar.xr) {
@@ -591,4 +632,4 @@ addEventListener('resize', () => {
 });
 
 // 確認用
-window.__contoil = { ar, setCompare, showChanged, state, get parts() { return byId; }, VIEWS, setClipAxis, setClip, setMode, select, useVariant };
+window.__contoil = { ar, stepper, camera, controls, setCompare, showChanged, state, get parts() { return byId; }, VIEWS, setClipAxis, setClip, setMode, select, useVariant };
