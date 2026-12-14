@@ -625,6 +625,7 @@ button.active,
 
 #ar-xr-tools {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-right: auto;
 }
@@ -833,4 +834,43 @@ body.stepping #readout {
   body.stepping #ar-btns {
     display: none;
   }
+}
+
+/* 分解の手順から AR を始める */
+#st-ar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin: 2px 0 6px;
+  min-height: 34px;
+  border: 1px solid var(--accent);
+  background: #13213a;
+  color: #cfe0ff;
+  font-size: 13px;
+}
+
+#st-ar[hidden] {
+  display: none;
+}
+
+#st-ar.ready {
+  background: #1f9d55;
+  border-color: #1f9d55;
+  color: #fff;
+}
+
+body.ar-on #st-ar {
+  display: none;
+}
+
+/* AR の間は、机の上のモデルが見えるように説明を低く、少し透かす */
+body.ar-xr #stepper {
+  max-height: 36vh;
+  overflow-y: auto;
+  background: rgba(20, 27, 38, 0.86);
+}
+
+#ar-bar button {
+  white-space: nowrap;
 }
