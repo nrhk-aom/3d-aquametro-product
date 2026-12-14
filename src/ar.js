@@ -26,11 +26,15 @@ const SCALES = [
  * @param {THREE.Object3D[]} [o.hideInAR] AR の間は隠すもの（方眼など）
  * @param {THREE.Plane[]} [o.clipPlanes] 断面に使う平面（モデルの座標で決めたもの）
  * @param {THREE.Vector3} [o.center] 置く場所に合わせるモデルの中心（mm、床の上の点）
+ * @param {HTMLElement[]} [o.tools] WebXR の間、上の帯に足すボタン
+ * @param {() => void} [o.onLeave] AR を終えたあとに呼ぶ
+ * @param {() => boolean} [o.hideReticle] 置いたあと、置き直す目印（青い輪）を隠すとき true
  */
-export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPlanes = [], center = new THREE.Vector3(), exportNote = '' }) {
+export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPlanes = [], center = new THREE.Vector3(), exportNote = '', tools = [], onLeave, hideReticle = () => false }) {
   renderer.xr.enabled = true;
 
   const ui = buildUI();
+  ui.xrTools.prepend(...tools);
   const ar = { mode: null, xr: false };
 
   // ------------------------------------------------------------------ 共通
@@ -66,6 +70,7 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
     ui.bar.hidden = true;
     ar.mode = null;
     ar.xr = false;
+    onLeave?.();
   }
   function say(text) {
     ui.msg.textContent = text;
@@ -80,6 +85,7 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
   let session = null;
   let hitSource = null;
   let placed = false;
+  let hasHit = false;
   let anchorPoint = new THREE.Vector3();
   let yaw = 0;
   let scaleK = 1;
@@ -168,6 +174,7 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
     });
     scene.add(reticle);
     placed = false;
+    reticle.material.opacity = 0.9;
     scaleK = 1;
     updateScaleButtons();
     setContentVisible(false);
@@ -182,7 +189,7 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
   }
 
   function onSelect() {
-    if (reticle.visible) anchorPoint.setFromMatrixPosition(reticleWorld);
+    if (hasHit) anchorPoint.setFromMatrixPosition(reticleWorld);
     else {
       // 面が見つからないときは、目の前 60 cm・少し下に置く
       const cam = renderer.xr.getCamera();
@@ -198,6 +205,8 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
     yaw = Math.atan2(cam.position.x - anchorPoint.x, cam.position.z - anchorPoint.z) - Math.PI / 6;
     if (!placed) setContentVisible(true);
     placed = true;
+    // 置いたあとは、輪を薄くしてモデルの邪魔をしない（置き直す場所の目印として残す）
+    reticle.material.opacity = 0.3;
     applyPlacement();
     say(L('置きました。まわりを歩いて見られます。別の場所をタップすると置き直します。', 'Placed. Walk around to look at it. Tap somewhere else to move it.'));
   }
@@ -228,7 +237,8 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
     if (!ar.xr || !xrFrame || !hitSource) return;
     const results = xrFrame.getHitTestResults(hitSource);
     const pose = results.length ? results[0].getPose(renderer.xr.getReferenceSpace()) : null;
-    reticle.visible = !!pose;
+    hasHit = !!pose;
+    reticle.visible = hasHit && !(placed && hideReticle());
     if (pose) {
       reticleWorld.fromArray(pose.transform.matrix);
       scene.updateMatrixWorld();
@@ -338,8 +348,11 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
     return backGeos.get(geo);
   }
 
-  async function exportUSDZ() {
+  // animations: 部品の動き（AnimationClip）。prepare / restore: 書き出す直前・直後に形を整える
+  async function exportUSDZ({ animations = [], prepare, restore: after } = {}) {
     const exporter = await loadExporter();
+    // prepare は動き（{ animations }）を返してもよい。形を整えたあとで作るため
+    animations = prepare?.()?.animations ?? animations;
     scene.updateMatrixWorld(true);
     const skip = new Set(hideInAR);
     const roots = scene.children.filter((o) => !o.isLight && !skip.has(o) && !o.userData.noExport && !(o.isMesh && o.material?.isShadowMaterial) && o.visible);
@@ -379,11 +392,18 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
     root.children = roots;
     let promise;
     try {
-      promise = exporter.parseAsync(root, { quickLookCompatible: true, includeAnchoringProperties: true, ar: { anchoring: { type: 'plane' }, planeAnchoring: { alignment: 'horizontal' } } });
+      promise = exporter.parseAsync(root, {
+        quickLookCompatible: true,
+        includeAnchoringProperties: true,
+        ar: { anchoring: { type: 'plane' }, planeAnchoring: { alignment: 'horizontal' } },
+        animations,
+        animationFrameRate: 30,
+      });
     } finally {
       root.children = [];
       for (const o of restore) o.visible = true;
       for (const [o, b] of added) o.remove(b);
+      after?.();
     }
     const buf = await promise;
     return { buffer: buf, size: box.getSize(new THREE.Vector3()) };
@@ -391,8 +411,6 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
 
   // 書き出しに時間がかかると、タップの直後でなくなって Quick Look が開かないことがあるので、
   // すぐに終わらなかったときは「開く」ボタンにして、もう一度タップしてもらう
-  let qlBusy = false;
-  let qlReady = null;
   function launchQuickLook(url) {
     const a = document.createElement('a');
     a.rel = 'ar';
@@ -407,47 +425,57 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
       URL.revokeObjectURL(url);
     }, 60000);
   }
-  function setQlLabel(text, ready = false) {
-    ui.qlLabel.textContent = text;
-    ui.ql.classList.toggle('ready', ready);
-  }
-  async function openQuickLook() {
-    if (qlReady) {
-      const url = qlReady;
-      qlReady = null;
-      setQlLabel(QL_LABEL);
-      launchQuickLook(url);
-      return;
-    }
-    if (qlBusy) return;
-    qlBusy = true;
-    const t0 = performance.now();
-    setQlLabel(L('実物大のモデルを準備中…', 'Preparing the life-size model…'));
-    if (clipPlanes.length && document.querySelector('#chk-clip')?.checked) toast(ui, L('断面（半分に切る）は Quick Look では表示されません。切らない形で開きます。', 'Sections (cut in half) are not shown in Quick Look. The model opens uncut.'));
-    try {
-      const { buffer } = await exportUSDZ();
-      const url = URL.createObjectURL(new Blob([buffer], { type: 'model/vnd.usdz+zip' }));
-      if (performance.now() - t0 < 900) {
-        setQlLabel(QL_LABEL);
+  // Quick Look で開くボタン。getOptions は exportUSDZ に渡すもの（毎回作る）
+  const qlButtons = [];
+  function bindQuickLook(btn, labelEl, defaultText, getOptions = () => ({})) {
+    const q = { btn, busy: false, ready: null };
+    const setLabel = (text, ready = false) => {
+      labelEl.textContent = text;
+      btn.classList.toggle('ready', ready);
+    };
+    q.drop = () => {
+      if (!q.ready) return;
+      URL.revokeObjectURL(q.ready);
+      q.ready = null;
+      setLabel(defaultText);
+    };
+    btn.addEventListener('click', async () => {
+      if (q.ready) {
+        const url = q.ready;
+        q.ready = null;
+        setLabel(defaultText);
         launchQuickLook(url);
-      } else {
-        qlReady = url;
-        setQlLabel(L('準備できました。タップで開く', 'Ready. Tap to open'), true);
+        return;
       }
-    } catch (e) {
-      console.warn(e);
-      setQlLabel(QL_LABEL);
-      toast(ui, L('Quick Look 用のモデルを作れませんでした。', 'Could not create the model for Quick Look.'));
-    } finally {
-      qlBusy = false;
-    }
+      if (q.busy) return;
+      q.busy = true;
+      const t0 = performance.now();
+      setLabel(L('実物大のモデルを準備中…', 'Preparing the life-size model…'));
+      if (clipPlanes.length && document.querySelector('#chk-clip')?.checked) toast(ui, L('断面（半分に切る）は Quick Look では表示されません。切らない形で開きます。', 'Sections (cut in half) are not shown in Quick Look. The model opens uncut.'));
+      try {
+        const { buffer } = await exportUSDZ(getOptions());
+        const url = URL.createObjectURL(new Blob([buffer], { type: 'model/vnd.usdz+zip' }));
+        if (performance.now() - t0 < 900) {
+          setLabel(defaultText);
+          launchQuickLook(url);
+        } else {
+          q.ready = url;
+          setLabel(L('準備できました。タップで開く', 'Ready. Tap to open'), true);
+        }
+      } catch (e) {
+        console.warn(e);
+        setLabel(defaultText);
+        toast(ui, L('Quick Look 用のモデルを作れませんでした。', 'Could not create the model for Quick Look.'));
+      } finally {
+        q.busy = false;
+      }
+    });
+    qlButtons.push(q);
   }
+  bindQuickLook(ui.ql, ui.qlLabel, QL_LABEL);
   // 形を変えたら、準備したモデルは捨てる
   const dropReady = (e) => {
-    if (!qlReady || (e.target instanceof Element && e.target.closest('#ar-ql'))) return;
-    URL.revokeObjectURL(qlReady);
-    qlReady = null;
-    setQlLabel(QL_LABEL);
+    for (const q of qlButtons) if (q.ready && !(e.target instanceof Element && q.btn.contains(e.target))) q.drop();
   };
   document.addEventListener('click', dropReady, true);
   document.addEventListener('input', dropReady, true);
@@ -455,10 +483,10 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
     ui.ql.hidden = false;
     loadExporter();
   }
-  ui.ql.addEventListener('click', openQuickLook);
   if (exportNote) ui.ql.title = exportNote;
 
   let xrSupported = false;
+  const supportFns = [];
   ui.btn.addEventListener('click', () => (xrSupported ? startXR() : startCamera()));
   ui.exit.addEventListener('click', () => {
     if (ar.mode === 'xr') session?.end();
@@ -480,7 +508,7 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
 
   // 操作パネルを押したときは、AR の「タップして置く」にしない
   document.body.addEventListener('beforexrselect', (e) => {
-    if (e.target instanceof Element && e.target.closest('#panel, #ar-bar, #part-info, #readout, #scope-box, .label, .meter-title, button, input, select, a, label'))
+    if (e.target instanceof Element && e.target.closest('#panel, #ar-bar, #stepper, #part-info, #readout, #scope-box, .label, .meter-title, button, input, select, a, label'))
       e.preventDefault();
   });
 
@@ -489,16 +517,22 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
       .isSessionSupported('immersive-ar')
       .then((ok) => {
         xrSupported = ok;
+        for (const fn of supportFns) fn(ok);
         ui.btnLabel.textContent = ok ? L('AR で床に置く', 'Place on the floor in AR') : L('カメラ映像に重ねる', 'Overlay on camera');
       })
       .catch(() => {});
   }
 
   ar.start = () => (xrSupported ? startXR() : startCamera());
+  ar.startXR = startXR;
+  ar.bindQuickLook = bindQuickLook;
+  Object.defineProperty(ar, 'xrSupported', { get: () => xrSupported });
+  ar.onSupport = (fn) => supportFns.push(fn);
   ar.startCamera = startCamera;
   ar.exportUSDZ = exportUSDZ; // 確認用
   ar.quickLook = quickLook;
   ar.place = onSelect; // 確認用（画面をタップしたのと同じ）
+  Object.defineProperty(ar, 'anchor', { get: () => ({ point: anchorPoint.toArray(), yaw }) }); // 確認用
   ar.stop = () => ui.exit.click();
   return ar;
 }

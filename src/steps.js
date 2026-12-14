@@ -41,7 +41,110 @@ const peekOf = (p) => Math.min(1, PEEK / p.explode.length());
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const VIEW_DIR = new THREE.Vector3(205, 165, 280).normalize();
 
-export function createStepper({ camera, getParts, getVariant, setMode, baseMode, flyTo, onStart, onStop }) {
+// ------------------------------------------------------------------ AR 用の矢印
+//
+// AR（WebXR）の間はカメラがスマホそのものなので、外す部品へ寄れない。代わりに部品の上に下向きの矢印を出す。
+// iPhone の Quick Look に書き出す通しのアニメーションでも、同じ矢印を部品から部品へ動かす。
+
+const ARROW_LEN = 34; // mm
+export function createArrow() {
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffb21e, emissive: 0x8a5200, roughness: 0.4, metalness: 0.1 });
+  const g = new THREE.Group();
+  g.name = 'stepArrow';
+  const head = new THREE.Mesh(new THREE.ConeGeometry(8, 15, 24).rotateX(Math.PI), mat);
+  head.position.y = 7.5;
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, ARROW_LEN - 15, 16), mat);
+  shaft.position.y = 15 + (ARROW_LEN - 15) / 2;
+  g.add(head, shaft);
+  g.visible = false;
+  return g;
+}
+
+// 部品の上の真ん中（組み立てた位置、mm）
+function topOf(p) {
+  const pos = p.root.position.clone();
+  p.root.position.set(0, 0, 0);
+  p.root.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  p.root.traverseVisible((o) => {
+    if (!o.isMesh || o.userData.isCap) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
+  });
+  p.root.position.copy(pos);
+  p.root.updateMatrixWorld(true);
+  if (box.isEmpty()) return new THREE.Vector3();
+  // 親（model）の座標に直す
+  const c = box.getCenter(new THREE.Vector3());
+  c.y = box.max.y;
+  return p.root.parent ? p.root.parent.worldToLocal(c) : c;
+}
+
+// ------------------------------------------------------------------ iPhone（Quick Look）用の通しのアニメーション
+//
+// 上の部品から順に、1 つずつ分解の位置まで持ち上げる。最後に全部を組み立て直して、くり返す。
+// Quick Look はページから操作できないので、「次へ」の代わりに一定の間隔で進む。
+
+const HOLD = 0.6; // 矢印で示してから持ち上げはじめるまで（秒）
+const MOVE = 1.1; // 持ち上げる時間
+const GAP = 0.2;
+const END_HOLD = 2.5;
+const REASSEMBLE = 2.0;
+const LOOP_HOLD = 1.2;
+const SAMPLES = 8;
+
+export function buildDisassemblyClip(order, arrow) {
+  const per = HOLD + MOVE + GAP;
+  const tDone = order.length * per;
+  const tBack = tDone + END_HOLD;
+  const duration = tBack + REASSEMBLE + LOOP_HOLD;
+  const eps = 1 / 60;
+  const tracks = [];
+  const arrowT = [];
+  const arrowV = [];
+  const pushArrow = (t, v) => {
+    arrowT.push(t);
+    arrowV.push(v.x, v.y, v.z);
+  };
+  const off = new THREE.Vector3(0, 10, 0);
+  let first = null;
+  order.forEach((p, i) => {
+    const t0 = i * per;
+    const times = [0];
+    const values = [0, 0, 0];
+    const key = (t, k) => {
+      times.push(t);
+      values.push(p.explode.x * k, p.explode.y * k, p.explode.z * k);
+    };
+    const top = topOf(p).add(off);
+    first ??= top;
+    if (i > 0) pushArrow(t0 - eps, arrowV.length ? new THREE.Vector3(...arrowV.slice(-3)) : top);
+    pushArrow(t0, top);
+    key(t0 + HOLD, 0);
+    pushArrow(t0 + HOLD, top);
+    for (let s = 1; s <= SAMPLES; s++) {
+      const k = ease(s / SAMPLES);
+      const t = t0 + HOLD + (MOVE * s) / SAMPLES;
+      key(t, k);
+      pushArrow(t, top.clone().addScaledVector(p.explode, k));
+    }
+    key(tBack, 1);
+    for (let s = 1; s <= SAMPLES; s++) key(tBack + (REASSEMBLE * s) / SAMPLES, 1 - ease(s / SAMPLES));
+    key(duration, 0);
+    tracks.push(new THREE.VectorKeyframeTrack(`${p.root.uuid}.position`, times, values));
+  });
+  if (arrow && order.length) {
+    // 最後の部品を持ち上げたら、矢印は消す（大きさを 0 にする）
+    pushArrow(tDone, new THREE.Vector3(...arrowV.slice(-3)));
+    pushArrow(tDone + eps, first);
+    pushArrow(duration, first);
+    tracks.push(new THREE.VectorKeyframeTrack(`${arrow.uuid}.position`, arrowT, arrowV));
+    tracks.push(new THREE.VectorKeyframeTrack(`${arrow.uuid}.scale`, [0, tDone - GAP, tDone, duration], [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0]));
+  }
+  return new THREE.AnimationClip('disassembly', duration, tracks);
+}
+
+export function createStepper({ camera, getParts, getVariant, setMode, baseMode, flyTo, onStart, onStop, arrow = null, isAR = () => false }) {
   const $ = (id) => document.getElementById(id);
   const el = $('stepper');
   const st = { on: false, list: [], i: 0, current: null };
@@ -55,7 +158,8 @@ export function createStepper({ camera, getParts, getVariant, setMode, baseMode,
 
   // 箱が、メニューと説明に隠れない場所に収まるように寄る
   function frameBox(box, minSize = 70) {
-    if (box.isEmpty()) return;
+    // AR の間はスマホがカメラなので寄れない（矢印で示す）
+    if (box.isEmpty() || isAR()) return;
     const W = innerWidth;
     const H = innerHeight;
     let right = W;
@@ -145,6 +249,20 @@ export function createStepper({ camera, getParts, getVariant, setMode, baseMode,
     return box;
   }
 
+  // 矢印を今外す部品の上に置く（AR の間だけ）
+  let arrowTop = null;
+  let bob = 0;
+  function placeArrow(dt) {
+    if (!arrow) return;
+    const cur = st.on && isAR() ? st.current : null;
+    arrow.visible = !!cur;
+    if (!cur) return;
+    if (!arrowTop || arrowTop.part !== cur) arrowTop = { part: cur, top: topOf(cur) };
+    bob += dt;
+    arrow.position.copy(arrowTop.top).addScaledVector(cur.explode, lift(cur));
+    arrow.position.y += 10 + 5 * (1 + Math.sin(bob * 4));
+  }
+
   function setHighlight(p) {
     if (st.current && st.current !== p) st.current.setHighlight(false);
     st.current = p;
@@ -176,6 +294,7 @@ export function createStepper({ camera, getParts, getVariant, setMode, baseMode,
       $('st-note').textContent = L('「次へ」を押すたびに部品を 1 つ外して、その部品の役目を説明します。「前へ」で元に戻せます。', 'Each time you press Next, one part is removed and its role is explained. Press Back to put it back.');
       const keys = matchMedia('(pointer: fine)').matches ? L('キーボードの ← → でも進められます。', ' You can also use the ← and → keys.') : '';
       $('st-role').textContent = L('順番はこの 3D モデルの組み立て順を逆にたどったもので、メーカーの整備手順ではありません。', 'The order simply reverses how this 3D model is put together; it is not the manufacturer’s maintenance procedure.') + keys;
+      if (isAR()) $('st-role').textContent = L('外す部品は光らせて、上に矢印を出します。スマホを近づけたり、まわりを歩いたりして見てください。', 'The part to remove lights up and has an arrow above it. Move your phone closer or walk around to look at it.');
       frameBox(allBox(0));
     } else if (cur) {
       $('st-count').textContent = L(`ステップ ${i} / ${n}・${verbOf(cur)}`, `Step ${i} of ${n} · ${verbOf(cur)}`);
@@ -245,6 +364,7 @@ export function createStepper({ camera, getParts, getVariant, setMode, baseMode,
       const t = p.liftT ?? 0;
       if (t !== target) p.liftT = t < target ? Math.min(target, t + dt / 1.1) : Math.max(target, t - dt / 1.1);
     }
+    placeArrow(dt);
   }
   const lift = (p) => ease(p.liftT ?? 0);
 
@@ -253,6 +373,7 @@ export function createStepper({ camera, getParts, getVariant, setMode, baseMode,
     stop,
     go,
     update,
+    refresh: () => st.on && render(),
     lift,
     get on() {
       return st.on;

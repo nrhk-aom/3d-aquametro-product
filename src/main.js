@@ -8,7 +8,7 @@ import { clipPlane, clipState, setClipping } from './parts/common.js';
 import { createFluid } from './fluid.js';
 import { CYCLE_VOLUME_L, TAU, G } from './kinematics.js';
 import { setupAR } from './ar.js';
-import { createStepper } from './steps.js';
+import { createStepper, createArrow, buildDisassemblyClip, disassemblyOrder } from './steps.js';
 import { L, locale, localizePage } from './i18n.js';
 import EN from './i18n/index-en.js';
 
@@ -530,8 +530,12 @@ for (const b of document.querySelectorAll('[data-view]'))
     VIEWS[b.dataset.view]();
   });
 
-// 1 つずつ分解する
+// 1 つずつ分解する。AR の間は外す部品の上に矢印を出す
+const stepArrow = createArrow();
+model.add(stepArrow);
 const stepper = createStepper({
+  arrow: stepArrow,
+  isAR: () => ar.xr,
   camera,
   getParts: () => parts,
   getVariant: () => variant,
@@ -547,7 +551,9 @@ const stepper = createStepper({
     setClip(false);
     setModes(baseMode);
     if (isMobile) $('panel').classList.remove('open');
+    queueMicrotask(updateXrSteps);
   },
+  onStop: () => updateXrSteps(),
 });
 $('btn-steps').addEventListener('click', () => stepper.start());
 
@@ -620,7 +626,75 @@ function frame(time, xrFrame) {
 }
 
 // カメラの映像に重ねる（AR）
-const ar = setupAR({ renderer, scene, camera, floorY: G.bottomY - 1, hideInAR: [grid], clipPlanes: [clipPlane], center: new THREE.Vector3(0, 0, 0) });
+// AR（WebXR）の上の帯に、1 つずつ分解するボタンを足す
+const xrSteps = document.createElement('button');
+xrSteps.type = 'button';
+function updateXrSteps() {
+  xrSteps.textContent = stepper.on ? L('分解をやめる', 'Stop steps') : L('1 つずつ分解', 'Step by step');
+  xrSteps.classList.toggle('on', stepper.on);
+}
+xrSteps.addEventListener('click', () => (stepper.on ? stepper.stop() : stepper.start()));
+updateXrSteps();
+const ar = setupAR({
+  renderer,
+  scene,
+  camera,
+  floorY: G.bottomY - 1,
+  hideInAR: [grid],
+  clipPlanes: [clipPlane],
+  center: new THREE.Vector3(0, 0, 0),
+  tools: [xrSteps],
+  // 分解の手順の間は、置き直す目印を出さない（部品が見えにくくなるので）
+  hideReticle: () => stepper.on,
+  onLeave: () => stepper.refresh(),
+});
+
+// 分解の手順の中から AR を始める
+// - Android など（WebXR）: 今の手順のまま机に置いて、AR の中で「次へ」「前へ」を続ける
+// - iPhone・iPad（Quick Look）: 上から順に外していく通しのアニメーションを、実物大で机に置く
+const stAr = $('st-ar');
+const stArLabel = stAr.querySelector('span');
+const ST_QL = L('分解の流れを机の上で見る（AR）', 'Watch the disassembly on your table (AR)');
+function updateStAr() {
+  if (ar.quickLook) {
+    stAr.hidden = false;
+    stArLabel.textContent = ST_QL;
+  } else if (ar.xrSupported) {
+    stAr.hidden = false;
+    stArLabel.textContent = L('AR で机に置いて続ける', 'Continue in AR on your table');
+  } else stAr.hidden = true;
+}
+ar.onSupport(updateStAr);
+updateStAr();
+// 書き出す間だけ、手順で透かした部品を元に戻し、流れの表示を隠す
+function stepsExport() {
+  let keep = [];
+  let fluidShown = true;
+  let arrowShown = false;
+  return {
+    prepare() {
+      keep = parts.map((p) => [p, p.mode]);
+      for (const p of parts) if (p.mode === 'ghost') p.setMode(baseMode(p));
+      for (const p of parts) p.setHighlight(false);
+      fluidShown = fluid.group.visible;
+      fluid.group.visible = false;
+      arrowShown = stepArrow.visible;
+      stepArrow.visible = true;
+      return { animations: [buildDisassemblyClip(disassemblyOrder(parts), stepArrow)] };
+    },
+    restore() {
+      for (const [p, m] of keep) p.setMode(m);
+      stepper.current?.setHighlight(true);
+      fluid.group.visible = fluidShown;
+      stepArrow.visible = arrowShown;
+    },
+  };
+}
+if (ar.quickLook) ar.bindQuickLook(stAr, stArLabel, ST_QL, stepsExport);
+else
+  stAr.addEventListener('click', () => {
+    if (ar.xrSupported) ar.startXR();
+  });
 renderer.setAnimationLoop(frame);
 
 addEventListener('resize', () => {
@@ -632,4 +706,4 @@ addEventListener('resize', () => {
 });
 
 // 確認用
-window.__contoil = { ar, stepper, camera, controls, setCompare, showChanged, state, get parts() { return byId; }, VIEWS, setClipAxis, setClip, setMode, select, useVariant };
+window.__contoil = { ar, stepper, stepsExport, stepArrow, camera, controls, setCompare, showChanged, state, get parts() { return byId; }, VIEWS, setClipAxis, setClip, setMode, select, useVariant };
