@@ -9,6 +9,7 @@ import { createFluid } from './fluid.js';
 import { CYCLE_VOLUME_L, TAU, G } from './kinematics.js';
 import { setupAR } from './ar.js';
 import { createStepper, createArrow, buildDisassemblyClip, disassemblyOrder } from './steps.js';
+import { createRide } from './ride.js';
 import { L, locale, localizePage } from './i18n.js';
 import EN from './i18n/index-en.js';
 
@@ -449,7 +450,7 @@ const pointer = new THREE.Vector2();
 let downAt = null;
 renderer.domElement.addEventListener('pointerdown', (e) => (downAt = [e.clientX, e.clientY]));
 renderer.domElement.addEventListener('pointerup', (e) => {
-  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+  if (ride.riding || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
   pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
   const meshes = parts.filter((p) => p.mode === 'solid').flatMap((p) => p.meshes);
@@ -557,6 +558,42 @@ const stepper = createStepper({
 });
 $('btn-steps').addEventListener('click', () => stepper.start());
 
+// 油の粒になって中を通る
+const ride = createRide({
+  scene,
+  model,
+  camera,
+  controls,
+  fluid,
+  state,
+  housing: () => byId.housing,
+  canvas: renderer.domElement,
+  onStart() {
+    stepper.stop();
+    if (comparing) setCompare(false);
+    select(null);
+    flashUntil = 0;
+    for (const p of parts) if (p.register) p.setHighlight(false);
+    setClip(false);
+    setModes(baseMode);
+    setExplode(0);
+    state.explode = 0;
+    tween.t = 1;
+  },
+  // 出口から出たら、振り返って全体を見る
+  onArrive() {
+    controls.target.set(G.pipeEnd, G.pipeY, 0);
+    VIEWS.overview();
+  },
+  onStop(early) {
+    if (!early) return;
+    // 途中でやめたときは、壁を突き抜けて見えないように、すぐに外へ戻る
+    VIEWS.overview();
+    tween.t = 0.999;
+  },
+});
+$('btn-ride').addEventListener('click', () => ride.start());
+
 camera.position.set(230, 160, 280);
 controls.target.set(25, -5, 0);
 useVariant(decodeURIComponent(location.hash.slice(1)) || 'VZO');
@@ -577,7 +614,8 @@ function frame(time, xrFrame) {
   // ピストンの回転: 1 回転 = CYCLE_VOLUME_L
   const rps = state.flow / 3600 / CYCLE_VOLUME_L;
   let dTheta = 0;
-  if (state.playing) dTheta = rps * state.speed * TAU * dt;
+  if (ride.riding) dTheta = ride.advance(dt);
+  else if (state.playing) dTheta = rps * state.speed * TAU * dt;
   else if (state.step > 0) {
     dTheta = Math.min(state.step, dt * 2.5);
     state.step -= dTheta;
@@ -606,7 +644,8 @@ function frame(time, xrFrame) {
   fluid.update(state.theta, byId.chamber.root.position, lifted);
 
   // WebXR の間は端末の動きが視点になる
-  if (!ar.xr) {
+  if (ride.riding) ride.update(dt);
+  else if (!ar.xr) {
     if (tween.t < 1) {
       tween.t = Math.min(1, tween.t + dt / 0.9);
       const k = 1 - (1 - tween.t) ** 3;
@@ -706,4 +745,4 @@ addEventListener('resize', () => {
 });
 
 // 確認用
-window.__contoil = { ar, stepper, stepsExport, stepArrow, camera, controls, setCompare, showChanged, state, get parts() { return byId; }, VIEWS, setClipAxis, setClip, setMode, select, useVariant };
+window.__contoil = { ar, ride, stepper, stepsExport, stepArrow, camera, controls, setCompare, showChanged, state, get parts() { return byId; }, VIEWS, setClipAxis, setClip, setMode, select, useVariant };

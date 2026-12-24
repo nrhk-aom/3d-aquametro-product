@@ -57,6 +57,22 @@
       <button id="st-ar" type="button" hidden><span></span></button>
     </div>
 
+    <div id="ride" hidden>
+      <div class="rd-head">
+        <span id="rd-count"></span>
+        <button id="rd-close" aria-label="油の粒の旅を終わる">×</button>
+      </div>
+      <div class="rd-bar"><i id="rd-bar"></i></div>
+      <div aria-live="polite">
+        <h3 id="rd-title"></h3>
+        <p id="rd-text"></p>
+      </div>
+      <div class="row">
+        <button id="rd-play" class="primary">一時停止</button>
+        <button id="rd-again">はじめから</button>
+      </div>
+    </div>
+
     <aside id="panel" class="open">
       <button id="panel-toggle" aria-label="メニューを開閉">≡ メニュー</button>
       <div class="panel-body">
@@ -132,6 +148,8 @@
           <label class="check"><input type="checkbox" id="chk-pockets" checked />計量室の区画の色分け</label>
           <label class="check"><input type="checkbox" id="chk-particles" checked />流れに乗る粒</label>
           <label class="check"><input type="checkbox" id="chk-labels" />部品の名前</label>
+          <div class="row"><button id="btn-ride" class="primary">油の粒になって中を通る</button></div>
+          <p class="hint">油の一滴の目線で、入口から計量室を通って出口まで流れます（約 30 秒）。</p>
         </section>
 
         <section>

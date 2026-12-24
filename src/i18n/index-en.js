@@ -63,6 +63,11 @@ export default {
   流路の油: 'Oil in the flow channels',
   計量室の区画の色分け: 'Colour the chamber pockets',
   流れに乗る粒: 'Flow particles',
+  油の粒になって中を通る: 'Ride through as a drop of oil',
+  '油の一滴の目線で、入口から計量室を通って出口まで流れます（約 30 秒）。':
+    'Flow from the inlet through the measuring chamber to the outlet, seen from a drop of oil (about 30 seconds).',
+  油の粒の旅を終わる: 'End the ride',
+  はじめから: 'Start over',
   部品の名前: 'Part names',
   部品: 'Parts',
   '表示・半透明・隠すを部品ごとに切り替えられます。名前を押すと、その部品が見えるように外側を透かして説明を出します。':

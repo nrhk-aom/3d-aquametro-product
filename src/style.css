@@ -874,3 +874,82 @@ body.ar-xr #stepper {
 #ar-bar button {
   white-space: nowrap;
 }
+
+/* 油の粒になって中を通る */
+#ride {
+  position: fixed;
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(480px, calc(100vw - 16px));
+  padding: 8px 14px 6px;
+  background: var(--panel);
+  border-radius: 10px;
+  z-index: 6;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+}
+
+#ride[hidden],
+#rd-play[hidden] {
+  display: none;
+}
+
+#ride .rd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+#rd-close {
+  flex: none;
+  min-height: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+#ride .rd-bar {
+  height: 3px;
+  margin: 6px 0 8px;
+  background: var(--line);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+#ride .rd-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+}
+
+#ride h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+#ride p {
+  margin: 4px 0 8px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+/* 中を通っている間は、ほかの表示を隠して視界をあける */
+body.riding #title,
+body.riding #panel,
+body.riding #readout,
+body.riding #part-info,
+body.riding .label:not(.rd-label),
+body.riding #ar-btns {
+  display: none !important;
+}
+
+@media (max-height: 480px) {
+  #ride {
+    left: 8px;
+    transform: none;
+    width: min(340px, 46vw);
+  }
+}

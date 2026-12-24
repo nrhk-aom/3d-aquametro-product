@@ -238,6 +238,7 @@ export function createFluid() {
         onCurve(outlet, frames.out, (ph - T1 - T2) / T3, p, v);
         visible = showDucts;
       }
+      if (visible && api.clear && v.distanceToSquared(api.clear.at) < api.clear.r ** 2) visible = false;
       if (visible) {
         m4.makeTranslation(v.x, v.y, v.z);
         inst.setMatrixAt(i, m4);
@@ -247,9 +248,28 @@ export function createFluid() {
     tmp.set(0, 0, 0);
   }
 
+  // 粒の目線で近くから見るとき（ride.js）: 粒をつやのある油の玉にし、区画の色を薄くして壁を見やすくする
+  const far = { geometry: inst.geometry, material: inst.material };
+  let near = null;
+  function setClose(clear) {
+    api.clear = clear;
+    if (clear && !near)
+      near = {
+        geometry: new THREE.SphereGeometry(0.5, 18, 12),
+        material: new THREE.MeshStandardMaterial({ color: 0xffc24a, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.8 }),
+      };
+    Object.assign(inst, clear ? near : far);
+    pocketMat.opacity = clear ? 0.2 : 0.5;
+  }
+
   const api = {
     group,
     show: { oil: true, pockets: true, particles: true },
+    // 粒の通り道。長さはピストンの角度 (rad) で測る（ride.js が使う）
+    path: { inlet, outlet, T1, T2, T3 },
+    // { at, r }: この場所の近くの粒を隠す（粒の目線のときに、視界をふさがないように）
+    clear: null,
+    setClose,
     update(theta, chamberOffset, explode) {
       const joined = explode < 0.02;
       ductGroup.visible = api.show.oil;
