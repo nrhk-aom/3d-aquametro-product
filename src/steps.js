@@ -166,7 +166,10 @@ export function createStepper({ camera, getParts, getVariant, setMode, baseMode,
     const panel = document.getElementById('panel');
     if (panel.classList.contains('open') && W > 700) right = Math.min(right, panel.getBoundingClientRect().left);
     const top = W > 700 ? 64 : 56;
-    const bottom = Math.min(H, el.getBoundingClientRect().top);
+    // 横にしたスマホでは説明が左に出る（src/menu.css）。その右側を使う
+    const beside = W > 700 && H <= 480;
+    const left = beside ? el.getBoundingClientRect().right : 0;
+    const bottom = beside ? H : Math.min(H, el.getBoundingClientRect().top);
     const c = box.getCenter(new THREE.Vector3());
     // 端に貼り付かないよう、箱を少し大きくとる
     const diag = box.getSize(new THREE.Vector3()).length();
@@ -177,7 +180,7 @@ export function createStepper({ camera, getParts, getVariant, setMode, baseMode,
     const r = new THREE.Vector3().crossVectors(fwd, camera.up).normalize();
     const u = new THREE.Vector3().crossVectors(r, fwd);
     // 空いている場所（-1〜1）。少し余白をとる
-    const x0 = -0.9;
+    const x0 = (left / W) * 2 - 1 + 0.1;
     const x1 = (right / W) * 2 - 1 - 0.1;
     const y1 = 1 - (top / H) * 2 - 0.06;
     const y0 = 1 - (bottom / H) * 2 + 0.08;

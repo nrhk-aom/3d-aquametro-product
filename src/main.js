@@ -10,6 +10,7 @@ import { CYCLE_VOLUME_L, TAU, G } from './kinematics.js';
 import { setupAR } from './ar.js';
 import { createStepper, createArrow, buildDisassemblyClip, disassemblyOrder } from './steps.js';
 import { createRide } from './ride.js';
+import { fitView } from './view-fit.js';
 import { L, locale, localizePage } from './i18n.js';
 import EN from './i18n/index-en.js';
 
@@ -46,7 +47,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.minDistance = 40;
-controls.maxDistance = 1400;
+controls.maxDistance = 2200;
 
 scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a3328, 0.8));
 const sun = new THREE.DirectionalLight(0xffffff, 1.6);
@@ -137,8 +138,68 @@ const state = {
 
 const $ = (id) => document.getElementById(id);
 
-$('panel-toggle').addEventListener('click', () => $('panel').classList.toggle('open'));
-if (isMobile) $('panel').classList.remove('open');
+// 右上のタブと引き出し。閉じるときは null
+const TAB_TITLES = {
+  model: L('機種', 'Model'),
+  parts: L('部品の表示', 'Parts'),
+  howto: L('流量を測るしくみ', 'How it measures flow'),
+  ar: L('AR（カメラに重ねて見る）', 'AR (view through your camera)'),
+};
+let openTab = null;
+function setTab(tab) {
+  openTab = tab;
+  $('panel').classList.toggle('open', !!tab);
+  document.body.classList.toggle('panel-open', !!tab);
+  for (const b of document.querySelectorAll('#tabs button')) {
+    b.classList.toggle('on', b.dataset.tab === tab);
+    b.setAttribute('aria-expanded', String(b.dataset.tab === tab));
+  }
+  if (!tab) return;
+  $('panel-title').textContent = TAB_TITLES[tab];
+  for (const el of document.querySelectorAll('[data-pane]')) el.hidden = el.dataset.pane !== tab;
+  document.querySelector('.panel-body').scrollTop = 0;
+  setReadoutOpen(false);
+}
+for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => setTab(openTab === b.dataset.tab ? null : b.dataset.tab));
+function closePanel() {
+  const b = document.querySelector(`#tabs [data-tab="${openTab}"]`);
+  setTab(null);
+  b?.focus({ preventScroll: true });
+}
+$('panel-close').addEventListener('click', closePanel);
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && openTab && !stepper.on && !ride.riding) closePanel();
+});
+
+// 狭い画面では、流量・速さの操作を 1 行に畳んでおく
+function setReadoutOpen(on) {
+  $('readout').classList.toggle('open', on);
+  $('ro-more').setAttribute('aria-expanded', String(on));
+}
+$('ro-more').addEventListener('click', () => {
+  const on = !$('readout').classList.contains('open');
+  if (on) setTab(null);
+  setReadoutOpen(on);
+});
+
+// 今の見方。下のボタンの色と、その見方で使う操作・色の説明を合わせる。'' はどれでもないとき
+let view = '';
+function setView(v) {
+  view = v;
+  document.body.dataset.mode = v;
+  for (const b of document.querySelectorAll('#dock [data-view]')) {
+    b.classList.toggle('on', b.dataset.view === v);
+    b.setAttribute('aria-pressed', String(b.dataset.view === v));
+  }
+  $('legend').hidden = !['section', 'flow', 'top'].includes(v);
+  if (v !== 'overview') $('tip').hidden = true;
+}
+
+// 回し方の案内。はじめて触るまで出す
+$('tip').textContent = matchMedia('(pointer: coarse)').matches
+  ? L('指で回す・2 本指で拡大・部品を押すと説明', 'Drag to turn · pinch to zoom · tap a part')
+  : L('ドラッグで回す・ホイールで拡大・右ドラッグで移動・部品を押すと説明', 'Drag to turn · scroll to zoom · right-drag to move · click a part for details');
+$('tip').hidden = false;
 
 // 分解
 const explodeInput = $('explode');
@@ -150,14 +211,6 @@ const setExplode = (k) => {
   state.explodeTarget = k;
   explodeInput.value = k * 100;
 };
-$('btn-assemble').addEventListener('click', () => {
-  stepper.stop();
-  setExplode(0);
-});
-$('btn-explode').addEventListener('click', () => {
-  stepper.stop();
-  setExplode(1);
-});
 
 // 断面
 const CLIP_AXES = {
@@ -185,6 +238,7 @@ function setClipAxis(axis) {
 function setClip(on) {
   chkClip.checked = on;
   setClipping(on);
+  document.body.classList.toggle('clip-on', on);
 }
 chkClip.addEventListener('change', () => setClip(chkClip.checked));
 clipPos.addEventListener('input', () => {
@@ -202,13 +256,21 @@ setClipAxis('z');
 const flowInput = $('flow');
 flowInput.addEventListener('input', () => {
   state.flow = Number(flowInput.value);
-  $('flow-label').textContent = `${state.flow} L/h`;
+  updateMini();
 });
-$('speed').addEventListener('change', (e) => (state.speed = Number(e.target.value)));
+$('speed').addEventListener('change', (e) => {
+  state.speed = Number(e.target.value);
+  updateMini();
+});
+function updateMini() {
+  $('ro-mini').textContent = `${state.flow} L/h・${$('speed').selectedOptions[0].textContent}`; // i18n-ignore: 選択肢の文字は訳してある
+}
+updateMini();
 const btnPlay = $('btn-play');
 function setPlaying(on) {
   state.playing = on;
   btnPlay.textContent = on ? L('一時停止', 'Pause') : L('再生', 'Play');
+  btnPlay.classList.toggle('paused', !on);
 }
 btnPlay.addEventListener('click', () => setPlaying(!state.playing));
 $('btn-step').addEventListener('click', () => {
@@ -235,7 +297,7 @@ bindCheck('chk-labels', (v) => {
 const rows = new Map();
 const MODES = [
   ['solid', L('表示', 'Show')],
-  ['ghost', L('透明', 'Transparent')],
+  ['ghost', L('透かす', 'Ghost')],
   ['hidden', L('隠す', 'Hide')],
 ];
 function buildPartList(registerParts) {
@@ -289,6 +351,16 @@ const setModes = (fn) => parts.forEach((p) => setMode(p, fn(p)));
 $('btn-all-solid').addEventListener('click', () => setModes(() => 'solid'));
 $('btn-all-ghost').addEventListener('click', () => setModes(() => 'ghost'));
 $('btn-compare').addEventListener('click', () => setCompare(!comparing));
+$('btn-compare-end').addEventListener('click', () => setCompare(false));
+$('btn-reset-view').addEventListener('click', () => {
+  stepper.stop();
+  if (comparing) setCompare(false);
+  for (const id of ['chk-oil', 'chk-pockets', 'chk-particles', 'chk-labels']) {
+    $(id).checked = id !== 'chk-labels';
+    $(id).dispatchEvent(new Event('change'));
+  }
+  VIEWS.reset();
+});
 
 // ------------------------------------------------------------------ 機種
 
@@ -315,7 +387,10 @@ function showChanged() {
   for (const p of parts) if (p.register) setMode(p, p.id === 'registerCase' ? 'ghost' : 'solid');
   if (byId.topLid) setMode(byId.topLid, 'ghost');
   flashUntil = performance.now() + 1800;
-  flyTo([110, 150, 190], [10, 40, 0]);
+  setView('');
+  const box = boxOf(parts.filter((p) => p.register));
+  box.min.y -= 25;
+  frameView(box, [100, 110, 190]);
 }
 
 // 全機種の表示部を並べて比べる
@@ -324,6 +399,7 @@ const tags = new Map();
 function setCompare(on) {
   if (on) stepper.stop();
   comparing = on;
+  document.body.classList.toggle('comparing', on);
   $('btn-compare').textContent = on ? L('並べるのをやめる', 'Stop comparing') : L('全機種の表示部を並べて比べる', 'Compare the registers of all models side by side');
   $('btn-compare').classList.toggle('on', on);
   select(null);
@@ -358,8 +434,11 @@ function setCompare(on) {
       set.group.visible = variant && v.id === variant.id;
     }
   });
-  if (on) flyTo([75, 420, 470], [75, 15, 10]);
-  else if (variant) {
+  if (on) {
+    setView('');
+    if (small.matches) setTab(null);
+    frameView(new THREE.Box3(new THREE.Vector3(-250, 10, -130), new THREE.Vector3(250, 85, 130)), [0, 405, 460], { pad: 1.05 });
+  } else if (variant) {
     useVariant(variant.id);
     VIEWS.overview();
   }
@@ -378,7 +457,8 @@ function useVariant(id) {
   buildPartList(set.list);
   for (const p of parts) setMode(p, keep.get(p.id) ?? baseMode(p));
   for (const [vid, b] of variantButtons) b.classList.toggle('on', vid === v.id);
-  $('mode-label').textContent = L(`CONTOIL ${v.name}（DN 15）・回転ピストン式 油用流量計`, `CONTOIL ${v.name} (DN 15) · rotary piston oil meter`);
+  $('mode-label').textContent = L(`油の量を測る機械・${v.name}（回転ピストン式）`, `Measures how much oil flows · ${v.name} (rotary piston)`);
+  $('tab-model').textContent = v.name;
   const dl = $('variant-info');
   dl.textContent = '';
   for (const [k, val] of [
@@ -413,6 +493,8 @@ function select(p, focus = false) {
     rows.get(selected).row.classList.remove('selected');
   }
   selected = p;
+  document.body.classList.toggle('part-selected', !!p);
+  layout.dirty = true;
   if (!p) {
     $('part-info').hidden = true;
     return;
@@ -430,6 +512,8 @@ function select(p, focus = false) {
 const SHELLS = ['housing', 'chamber', 'cover', 'coverScrews', 'smallGasket', 'bigGasket', 'topLid', 'lidScrews', 'registerCase'];
 function reveal(p) {
   stepper.stop();
+  if (view === 'overview' || view === 'exploded') setView('');
+  if (small.matches) setTab(null);
   setExplode(0);
   for (const id of SHELLS) if (byId[id] && id !== p.id && byId[id].mode === 'solid') setMode(byId[id], 'ghost');
   if (p.mode !== 'solid') setMode(p, 'solid');
@@ -463,64 +547,158 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 // ------------------------------------------------------------------ 視点
 
 const tween = { t: 1, from: null, to: null };
-function flyTo(pos, target, { fit: autoFit = true } = {}) {
+function startTween(pos, target) {
   tween.from = { pos: camera.position.clone(), target: controls.target.clone() };
-  const t = new THREE.Vector3(...target);
-  // 縦長の画面（スマホ）では引いて全体が入るようにする
-  const fit = autoFit ? Math.max(1, 1.15 / camera.aspect) : 1;
-  tween.to = { pos: new THREE.Vector3(...pos).sub(t).multiplyScalar(fit).add(t), target: t };
+  tween.to = { pos, target };
   tween.t = 0;
 }
-function focusOn(p) {
-  const box = new THREE.Box3().setFromObject(p.root);
+// 位置を直接決めて動かす（分解の手順。メニューをよけるのは手順の側でする）
+function flyTo(pos, target) {
+  framing = null;
+  startTween(new THREE.Vector3(...pos), new THREE.Vector3(...target));
+}
+
+// 見せたい範囲を、メニューに隠れない場所に収める。場所はメニューが並び終わってから測るので、
+// 次のフレームで動かしはじめる。自分で回すまでは、画面の向きや引き出しが変わったら合わせ直す
+let framing = null;
+function frameView(box, dir, { pad = 1.15, min = 0, jump = false } = {}) {
   if (box.isEmpty()) return;
-  const c = box.getCenter(new THREE.Vector3());
+  framing = { box, dir: dir.isVector3 ? dir : new THREE.Vector3(...dir), pad, min, jump, fresh: true };
+  layout.dirty = true;
+}
+controls.addEventListener('start', () => {
+  if (framing && !framing.fresh) framing = null;
+  $('tip').hidden = true;
+});
+
+// 部品を合わせた箱（k = 0 は組み立てた位置、1 は分解した位置）
+function boxOf(list, k = 0) {
+  const box = new THREE.Box3();
+  for (const p of list) {
+    if (p.mode === 'hidden') continue;
+    const b = new THREE.Box3().setFromObject(p.root);
+    if (!b.isEmpty()) box.union(b.translate(p.explode.clone().multiplyScalar(k).sub(p.root.position)));
+  }
+  return box;
+}
+function focusOn(p) {
+  const box = boxOf([p]);
   const r = Math.max(30, box.getSize(new THREE.Vector3()).length());
-  const dir = camera.position.clone().sub(controls.target).normalize();
-  flyTo(c.clone().addScaledVector(dir, r * 2.2).toArray(), c.toArray());
+  frameView(box, camera.position.clone().sub(controls.target), { pad: 1.6, min: r * 1.6 });
+}
+
+// メニューに隠れない場所を測る
+const small = matchMedia('(max-width: 700px), (max-height: 480px)');
+const narrow = matchMedia('(max-width: 700px)');
+const layout = { dirty: true, free: { l: 0, t: 0, r: innerWidth, b: innerHeight }, x: 0, y: 0 };
+new MutationObserver(() => (layout.dirty = true)).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-mode'] });
+const shift = { x: 0, y: 0 };
+function measureFree() {
+  const W = innerWidth;
+  const H = innerHeight;
+  const free = { l: 0, t: 0, r: W, b: H };
+  // 分解の手順・油の目線・AR では、画面の全体を使う
+  if (stepper.on || ride.riding || ar.mode) return free;
+  const rect = (id) => {
+    const q = $(id).getBoundingClientRect();
+    return q.height ? q : null;
+  };
+  const top = (id) => (free.t = Math.max(free.t, rect(id)?.bottom ?? 0));
+  const bottom = (id) => (free.b = Math.min(free.b, rect(id)?.top ?? H));
+  top('tabs');
+  bottom('dock');
+  bottom('ctx');
+  if (narrow.matches) {
+    top('legend');
+    for (const id of ['readout', 'panel', 'part-info']) bottom(id);
+  } else {
+    free.r = Math.min(free.r, rect('panel')?.left ?? W);
+    if (small.matches) free.l = rect('legend')?.right ?? 0;
+    if (small.matches || openTab) free.l = Math.max(free.l, rect('part-info')?.right ?? 0);
+  }
+  return free;
+}
+function updateLayout(dt) {
+  if (layout.dirty) {
+    layout.dirty = false;
+    const free = measureFree();
+    const moved = Object.keys(free).some((k) => Math.abs(free[k] - layout.free[k]) > 1);
+    layout.free = free;
+    layout.x = innerWidth / 2 - (free.l + free.r) / 2;
+    layout.y = innerHeight / 2 - (free.t + free.b) / 2;
+    if (framing && (moved || framing.fresh)) {
+      const { pos, target } = fitView({ ...framing, free, height: innerHeight, fov: camera.fov });
+      startTween(pos, target);
+      if (framing.jump) {
+        tween.t = 0.999;
+        Object.assign(shift, { x: layout.x, y: layout.y });
+        layout.applied = null;
+      }
+      framing.fresh = framing.jump = false;
+    }
+  }
+  const full = stepper.on || ride.riding || ar.mode;
+  if (ride.riding || ar.mode) shift.x = shift.y = 0;
+  else {
+    const k = Math.min(1, dt * 6);
+    for (const a of ['x', 'y']) {
+      shift[a] += (layout[a] - shift[a]) * k;
+      if (Math.abs(layout[a] - shift[a]) < 0.5) shift[a] = layout[a];
+    }
+  }
+  const key = [shift.x, shift.y, innerWidth, innerHeight, full].join();
+  if (key === layout.applied) return;
+  layout.applied = key;
+  if (shift.x || shift.y) camera.setViewOffset(innerWidth, innerHeight, shift.x, shift.y, innerWidth, innerHeight);
+  else camera.clearViewOffset();
 }
 
 const VIEWS = {
   overview() {
     if (comparing) setCompare(false);
+    setView('overview');
     setExplode(0);
     setClip(false);
     setModes(baseMode);
-    flyTo([230, 160, 280], [25, -5, 0]);
+    frameView(boxOf(parts), [205, 165, 280], { pad: 1.1 });
   },
   top() {
+    setView('top');
     setExplode(0);
     setClip(false);
     const hide = new Set(['cover', 'coverScrews', 'driveMagnet', 'bigGasket', 'topLid', 'lidScrews']);
     setModes((p) => (hide.has(p.id) || p.register ? 'hidden' : p.id === 'housing' ? 'ghost' : baseMode(p)));
-    flyTo([28, 175, 55], [28, 8, -4]);
+    frameView(boxOf([byId.chamber]), [0, 167, 59], { pad: 1.45 });
   },
   section() {
+    setView('section');
     setExplode(0);
     setModes(baseMode);
     setClipAxis('z');
     setClip(true);
-    flyTo([100, 90, 250], [25, -2, 0]);
+    frameView(boxOf(parts), [75, 92, 250], { pad: 1.02 });
   },
   exploded() {
+    setView('exploded');
     setClip(false);
     setModes(baseMode);
     setExplode(1);
-    flyTo([460, 360, 600], [40, 140, 0]);
+    frameView(boxOf(parts, 1), [420, 220, 600], { pad: 1.05 });
   },
   flow() {
+    setView('flow');
     setExplode(0);
     setClip(false);
     const ghost = new Set(['housing', 'chamber', 'cover', 'topLid', 'registerCase', 'bigGasket', 'smallGasket', 'lidScrews', 'coverScrews']);
     setModes((p) => (ghost.has(p.id) ? 'ghost' : baseMode(p)));
-    flyTo([160, 160, 220], [20, -5, 0]);
+    frameView(boxOf(parts), [140, 165, 220], { pad: 1.02 });
   },
   reset() {
     VIEWS.overview();
     select(null);
     state.flow = 200;
     flowInput.value = 200;
-    $('flow-label').textContent = '200 L/h';
+    updateMini();
     setPlaying(true);
   },
 };
@@ -528,6 +706,7 @@ for (const b of document.querySelectorAll('[data-view]'))
   b.addEventListener('click', () => {
     stepper.stop();
     if (comparing) setCompare(false);
+    if (narrow.matches) setTab(null);
     VIEWS[b.dataset.view]();
   });
 
@@ -551,10 +730,15 @@ const stepper = createStepper({
     setExplode(0);
     setClip(false);
     setModes(baseMode);
-    if (isMobile) $('panel').classList.remove('open');
+    setView('');
+    if (small.matches) setTab(null);
     queueMicrotask(updateXrSteps);
   },
-  onStop: () => updateXrSteps(),
+  // 組み立て直して全体に戻る。別の見方に移るときは、続けて呼ぶ側の視点で上書きされる
+  onStop() {
+    updateXrSteps();
+    if (!ar.xr) VIEWS.overview();
+  },
 });
 $('btn-steps').addEventListener('click', () => stepper.start());
 
@@ -572,6 +756,9 @@ const ride = createRide({
     stepper.stop();
     if (comparing) setCompare(false);
     select(null);
+    setTab(null);
+    setView('');
+    framing = null;
     flashUntil = 0;
     for (const p of parts) if (p.register) p.setHighlight(false);
     setClip(false);
@@ -589,16 +776,14 @@ const ride = createRide({
     if (!early) return;
     // 途中でやめたときは、壁を突き抜けて見えないように、すぐに外へ戻る
     VIEWS.overview();
-    tween.t = 0.999;
+    framing.jump = true;
   },
 });
 $('btn-ride').addEventListener('click', () => ride.start());
 
-camera.position.set(230, 160, 280);
-controls.target.set(25, -5, 0);
 useVariant(decodeURIComponent(location.hash.slice(1)) || 'VZO');
 VIEWS.overview();
-tween.t = 0.999;
+framing.jump = true;
 
 // ------------------------------------------------------------------ 毎フレーム
 
@@ -643,6 +828,7 @@ function frame(time, xrFrame) {
   }
   fluid.update(state.theta, byId.chamber.root.position, lifted);
 
+  updateLayout(dt);
   // WebXR の間は端末の動きが視点になる
   if (ride.riding) ride.update(dt);
   else if (!ar.xr) {
@@ -686,6 +872,11 @@ const ar = setupAR({
   // 分解の手順の間は、置き直す目印を出さない（部品が見えにくくなるので）
   hideReticle: () => stepper.on,
   onLeave: () => stepper.refresh(),
+});
+$('ar-slot').append($('ar-btns'));
+// AR が始まったら、机の上のモデルが見えるように引き出しを閉じる
+$('ar-btn').addEventListener('click', () => {
+  if (small.matches) setTab(null);
 });
 
 // 分解の手順の中から AR を始める
@@ -742,7 +933,8 @@ addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
   labelRenderer.setSize(innerWidth, innerHeight);
+  layout.dirty = true;
 });
 
 // 確認用
-window.__contoil = { ar, ride, stepper, stepsExport, stepArrow, camera, controls, setCompare, showChanged, state, get parts() { return byId; }, VIEWS, setClipAxis, setClip, setMode, select, useVariant };
+window.__contoil = { layout, setTab, ar, ride, stepper, stepsExport, stepArrow, camera, controls, setCompare, showChanged, state, get parts() { return byId; }, VIEWS, setClipAxis, setClip, setMode, select, useVariant };

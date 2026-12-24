@@ -1,0 +1,881 @@
+/* CONTOIL のページ（index.html）だけのメニュー。色と部品の見た目は style.css と共通 */
+
+#tabs button,
+#dock button,
+#ctx button,
+#readout button,
+#panel-close {
+  flex: none;
+}
+
+#tabs svg,
+#dock svg,
+#ro-more svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+:is(button, a, input, select):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* ---- 左上: 題名 */
+#title {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 12px;
+}
+
+#title h1 {
+  font-size: 16px;
+}
+
+#title p {
+  display: block;
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+#lang-switch {
+  margin: 0;
+  justify-self: end;
+}
+
+/* ---- 右上: タブ */
+#tabs {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+}
+
+#tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--panel);
+  white-space: nowrap;
+}
+
+#tabs button:hover {
+  background: #22324d;
+}
+
+#tabs button.on {
+  background: var(--accent);
+}
+
+#dock svg {
+  flex: none;
+}
+
+#tabs svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---- 引き出し */
+#panel {
+  top: 64px;
+  bottom: auto;
+  max-height: calc(100vh - 164px);
+  width: 340px;
+  pointer-events: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+#panel:not(.open) {
+  display: none;
+}
+
+.panel-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 4px 14px;
+}
+
+.panel-head h2 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text);
+}
+
+#panel-close {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 18px;
+}
+
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  background: none;
+  border-radius: 0;
+}
+
+.panel-body h2 {
+  margin-top: 16px;
+}
+
+.checks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 10px;
+  margin: 6px 0;
+}
+
+.checks .check {
+  margin: 0;
+  min-height: 36px;
+}
+
+.part-row .seg button {
+  min-height: 32px;
+  padding: 2px 8px;
+}
+
+.part-row .name {
+  padding: 6px 0;
+}
+
+/* AR のボタンは引き出しの中に置く */
+#ar-slot #ar-btns {
+  position: static;
+  transform: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+#ar-slot button {
+  justify-content: center;
+  height: 48px;
+  box-shadow: none;
+}
+
+/* ---- 色の説明 */
+#legend {
+  position: fixed;
+  top: 94px;
+  left: 12px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+#legend[hidden] {
+  display: none;
+}
+
+#legend h2 {
+  margin: 0;
+  font-size: 11px;
+}
+
+#legend i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 7px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+#legend .dot {
+  width: 7px;
+  height: 7px;
+  margin: 0 9px 0 2px;
+  border-radius: 50%;
+  background: #fff4cf;
+  vertical-align: 1px;
+}
+
+/* ---- 下: 見方の切り替え */
+#bottom {
+  display: contents;
+}
+
+#dock {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  gap: 2px;
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+
+#dock button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 92px;
+  height: 62px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: #c9d5e8;
+  font-size: 12px;
+  line-height: 1.15;
+  word-break: keep-all;
+}
+
+#dock button:hover {
+  background: var(--btn-hover);
+}
+
+#dock #btn-ride {
+  color: #ffc861;
+}
+
+#dock button.on {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* 見方ごとの操作 */
+#ctx {
+  position: fixed;
+  left: 50%;
+  bottom: 100px;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#ctx > div {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 8px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+#ctx .slider {
+  flex: 1;
+  flex-wrap: nowrap;
+  margin: 0;
+}
+
+#ctx .slider input {
+  width: 200px;
+  height: 36px;
+}
+
+#ctx .seg {
+  display: flex;
+}
+
+#ctx .seg button {
+  border-radius: 0;
+  padding: 4px 12px;
+}
+
+#ctx .seg button:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+#ctx .seg button:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+body.clip-on #ctx .ctx-clip,
+body[data-mode='exploded'] #ctx .ctx-explode,
+body.comparing #ctx .ctx-compare {
+  display: flex;
+}
+
+#tip {
+  position: fixed;
+  left: 50%;
+  bottom: 100px;
+  transform: translateX(-50%);
+  z-index: 4;
+  margin: 0;
+  padding: 7px 14px;
+  border-radius: 20px;
+  background: rgba(11, 21, 38, 0.8);
+  color: #d5deec;
+  font-size: 12.5px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#tip[hidden] {
+  display: none;
+}
+
+/* ---- 左下: 動き */
+#readout {
+  width: 268px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+#readout > div {
+  display: block;
+  line-height: inherit;
+}
+
+#readout > .ro-top {
+  display: flex;
+  gap: 8px;
+}
+
+#readout .ro-top button {
+  flex: 1;
+}
+
+#btn-play::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 12px;
+  margin-right: 7px;
+  vertical-align: -1px;
+  background: linear-gradient(90deg, currentColor 36%, transparent 36% 64%, currentColor 64%);
+}
+
+#btn-play.paused::before {
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+#readout #ro-more {
+  display: none;
+}
+
+#readout .sel {
+  margin: 10px 0 0;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+#readout hr {
+  margin: 12px 0 10px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+#readout .flow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+#readout .flow b {
+  font-size: 19px;
+}
+
+#readout input[type='range'] {
+  display: block;
+  width: 100%;
+  height: 26px;
+  margin: 0;
+}
+
+#readout .ends,
+#readout .kv {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  line-height: 1.75;
+}
+
+#readout .ends {
+  margin: -4px 0 4px;
+  font-size: 10.5px;
+  line-height: 1.2;
+}
+
+#readout .kv span {
+  margin-right: auto;
+}
+
+#btn-reset-total {
+  min-height: 28px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+}
+
+#part-info {
+  top: 94px;
+}
+
+/* 部品の説明と色の説明は同じ場所に出るので、説明を優先する */
+body.part-selected #legend,
+body.stepping #legend,
+body.stepping #dock,
+body.stepping #ctx,
+body.stepping #tip,
+body.part-selected #tip,
+body.panel-open #tip,
+body.comparing #legend,
+body.comparing #tip,
+body.riding #tabs,
+body.riding #bottom,
+body.riding #legend,
+body.ar-on #legend,
+body.ar-on #tip,
+body.ar-on #btn-ride,
+body.ar-on #tabs [data-tab='ar'] {
+  display: none !important;
+}
+
+/* AR の間は、上の帯の下にタブを出す */
+body.ar-on #tabs {
+  top: calc(max(10px, env(safe-area-inset-top)) + 104px);
+}
+
+body.ar-on #panel {
+  top: calc(max(10px, env(safe-area-inset-top)) + 156px);
+}
+
+/* 中くらいの幅: 下に 3 つ並ばないので、見方の切り替えを右に寄せる */
+@media (min-width: 701px) and (max-width: 1140px) {
+  #dock,
+  #ctx,
+  #tip {
+    left: calc(50% + 140px);
+  }
+
+  #dock button {
+    width: 84px;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 880px) {
+  #dock button {
+    width: 66px;
+  }
+}
+
+/* 引き出しが開いている間は、見方ごとの操作をその左に収める */
+@media (min-width: 701px) and (max-width: 1180px) {
+  body.panel-open #ctx {
+    left: calc(50% - 36px);
+  }
+
+  body.panel-open #ctx .slider input {
+    width: 110px;
+  }
+}
+
+/* ---- 狭い画面・低い画面: 動きの操作を 1 行に畳む */
+@media (max-width: 700px), (max-height: 480px) {
+  #readout {
+    width: auto;
+    padding: 5px;
+    font-size: 12.5px;
+  }
+
+  #readout #btn-play {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 10px;
+    font-size: 0;
+  }
+
+  #readout #btn-play::before {
+    width: 14px;
+    height: 16px;
+    margin: 0;
+  }
+
+  #readout #btn-step {
+    display: none;
+  }
+
+  #readout #ro-more {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+    height: 44px;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    font-size: 12px;
+    text-align: left;
+  }
+
+  #ro-more :is(b, span) {
+    word-break: keep-all;
+  }
+
+  #ro-more span {
+    margin-left: auto;
+    color: #9cc2ff;
+  }
+
+  #ro-more svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: #9cc2ff;
+  }
+
+  #readout.open #ro-more svg {
+    transform: scaleY(-1);
+  }
+
+  #readout.open #btn-step {
+    display: block;
+    flex: none;
+    height: 44px;
+  }
+
+  #readout.open #ro-mini {
+    display: none;
+  }
+
+  #readout #ro-full {
+    display: none;
+    padding: 0 8px 6px;
+  }
+
+  #readout.open #ro-full {
+    display: block;
+  }
+
+  #readout hr {
+    margin: 8px 0 6px;
+  }
+
+  #btn-reset-total,
+  #ctx button {
+    min-height: 40px;
+  }
+
+  #readout select {
+    min-height: 40px;
+  }
+}
+
+/* ---- スマホの縦 */
+@media (max-width: 700px) {
+  #title {
+    left: 8px;
+    right: 8px;
+    padding: 7px 10px;
+    column-gap: 8px;
+    row-gap: 2px;
+  }
+
+  #title h1 {
+    font-size: 15px;
+  }
+
+  #title p {
+    margin: 0;
+    font-size: 11.5px;
+  }
+
+  #lang-switch button {
+    min-height: 30px;
+    padding: 1px 9px;
+  }
+
+  #tabs {
+    top: 74px;
+    left: 8px;
+    right: 8px;
+    gap: 5px;
+  }
+
+  #tabs button {
+    flex: 1 1 auto;
+    padding: 0 6px;
+    font-size: 12px;
+  }
+
+  #legend {
+    top: 124px;
+    left: 8px;
+    right: 8px;
+    flex-flow: row wrap;
+    gap: 0 12px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    line-height: 1.7;
+  }
+
+  #legend h2 {
+    flex-basis: 100%;
+    font-size: 11px;
+  }
+
+  #bottom {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  #bottom > * {
+    position: static;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  #bottom > #tip {
+    align-self: center;
+    pointer-events: none;
+  }
+
+  #ctx > div {
+    gap: 10px;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  #ctx .slider input {
+    width: 60px;
+    min-width: 60px;
+  }
+
+  #ctx .seg button {
+    padding: 4px 9px;
+  }
+
+  #dock {
+    gap: 0;
+    padding: 4px;
+  }
+
+  #dock button {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    height: 60px;
+    font-size: 11px;
+  }
+
+  /* 引き出しは、見方の切り替えの上に出す */
+  #panel {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 46vh;
+    padding: 0;
+  }
+
+  .panel-body {
+    max-height: none;
+  }
+
+  .part-row .seg button {
+    min-height: 42px;
+    padding: 2px 11px;
+    font-size: 12px;
+  }
+
+  .checks .check {
+    min-height: 42px;
+  }
+
+  body.panel-open :is(#readout, #ctx, #tip, #legend),
+  body.part-selected :is(#readout, #ctx),
+  body.stepping.panel-open #stepper {
+    display: none;
+  }
+
+  body.stepping #panel {
+    bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+
+  #part-info {
+    top: auto;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-height: 40vh;
+    overflow-y: auto;
+  }
+
+  body.panel-open #part-info {
+    display: none;
+  }
+
+  #part-info .row {
+    margin-bottom: 0;
+  }
+
+  #part-info .row button {
+    min-height: 40px;
+  }
+
+  body.ar-on #panel {
+    top: auto;
+    max-height: 40vh;
+  }
+}
+
+/* ---- スマホの横（低い画面） */
+@media (min-width: 701px) and (max-height: 480px) {
+  #title {
+    top: 8px;
+    padding: 5px 12px;
+  }
+
+  #title h1 {
+    font-size: 14px;
+  }
+
+  #title p {
+    margin: 0;
+    font-size: 11px;
+  }
+
+  #tabs {
+    top: 8px;
+  }
+
+  #legend,
+  #part-info {
+    top: 74px;
+  }
+
+  #part-info {
+    width: 290px;
+    max-height: calc(100vh - 82px);
+    overflow-y: auto;
+  }
+
+  body.part-selected #readout {
+    display: none;
+  }
+
+  #readout {
+    bottom: 8px;
+    width: min(376px, calc(100vw - 468px));
+    max-height: calc(100vh - 74px);
+    overflow-y: auto;
+  }
+
+  #readout.open {
+    z-index: 6;
+  }
+
+  #dock,
+  #ctx,
+  #tip {
+    left: auto;
+    right: 8px;
+    transform: none;
+  }
+
+  #dock {
+    bottom: 8px;
+    gap: 0;
+    padding: 4px;
+    border-radius: 14px;
+  }
+
+  #dock button {
+    width: 72px;
+    height: 48px;
+    gap: 2px;
+    font-size: 11px;
+  }
+
+  #dock svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  #ctx,
+  #tip {
+    bottom: 72px;
+  }
+
+  #dock span {
+    line-height: 1.05;
+  }
+
+  body.panel-open #ctx {
+    left: auto;
+  }
+
+  #ctx > div {
+    padding: 4px 12px;
+  }
+
+  #ctx .slider input {
+    width: 150px;
+  }
+
+  #panel {
+    top: 58px;
+    right: 8px;
+    max-height: calc(100vh - 66px);
+    z-index: 6;
+  }
+
+  /* 分解の手順の説明は左に置き、右でモデルを見せる（src/steps.js の frameBox と合わせる） */
+  #stepper {
+    left: 8px;
+    bottom: 8px;
+    transform: none;
+    width: min(340px, 46vw);
+    max-height: calc(100vh - 78px);
+    overflow-y: auto;
+  }
+}

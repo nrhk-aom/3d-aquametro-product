@@ -16,6 +16,7 @@ export function registerClipped(mat) {
 
 function applyClip(mat) {
   mat.clippingPlanes = clipState.on ? [clipPlane] : [];
+  if (mat.userData.isCap) mat.polygonOffset = clipState.on;
   mat.needsUpdate = true;
 }
 
@@ -142,7 +143,10 @@ export class Part {
       if (!this.capMat) {
         // 塗装した部品は、切り口に地の金属の色を出す（capColor）
         const c = this.capColor != null ? new THREE.Color(this.capColor) : (mat.color ?? new THREE.Color(0x888888)).clone().lerp(new THREE.Color(0xffffff), 0.15);
+        // 切っている間は、ぴったり接した面（塗装の赤など）と重なって筋が出ないように、切り口を少し手前に描く
         this.capMat = new THREE.MeshBasicMaterial({ color: c, side: THREE.BackSide });
+        this.capMat.polygonOffsetUnits = -32;
+        this.capMat.userData.isCap = true;
         clipped.add(this.capMat);
         applyClip(this.capMat);
       }

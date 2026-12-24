@@ -6,24 +6,90 @@
     <title>CONTOIL 流量計 3D</title>
     <meta name="description" content="Aquametro の油用流量計 CONTOIL（回転ピストン式）を3Dで分解・断面表示し、中を流れる油とピストンの動きから流量を測るしくみを見られます。" />
     <link rel="stylesheet" href="./src/style.css" />
+    <link rel="stylesheet" href="./src/menu.css" />
   </head>
   <body>
     <div id="app"></div>
 
     <header id="title">
       <h1>CONTOIL 流量計 3D</h1>
-      <p id="mode-label">回転ピストン式 油用流量計（VZO 15 の目安）</p>
+      <p id="mode-label">油の量を測る機械（回転ピストン式）</p>
     </header>
 
-    <div id="readout">
-      <div><span>流量</span><b id="ro-flow">-</b></div>
-      <div><span>ピストンの回転（実際）</span><b id="ro-rps">-</b></div>
-      <div><span>画面の速さ</span><b id="ro-speed">-</b></div>
-      <div><span>1 回転で送る量</span><b>12 cm³</b></div>
-      <div><span>積算（画面の動き）</span><b id="ro-total">-</b></div>
-      <div class="legend">
-        <span><i style="background: #2f9bff"></i>入口から油が入ってふくらむ区画</span>
-        <span><i style="background: #ff7a2f"></i>出口へ押し出される区画</span>
+    <!-- 右上: 押すと引き出しが開く -->
+    <nav id="tabs" aria-label="設定と説明">
+      <button type="button" data-tab="model" aria-controls="panel" aria-expanded="false"><span>機種</span> <b id="tab-model"></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+      <button type="button" data-tab="parts" aria-controls="panel" aria-expanded="false">部品の表示</button>
+      <button type="button" data-tab="howto" aria-controls="panel" aria-expanded="false">しくみ</button>
+      <button type="button" data-tab="ar" aria-controls="panel" aria-expanded="false" aria-label="AR（カメラに重ねて見る）">AR</button>
+    </nav>
+
+    <div id="legend" hidden>
+      <h2>色の見方</h2>
+      <span><i style="background: #2f9bff"></i>計量室に入ってくる油</span>
+      <span><i style="background: #ff7a2f"></i>計量室から押し出される油</span>
+      <span><i class="dot"></i>油の流れを見せる粒</span>
+      <span><i style="background: #e8c95a"></i>管の中の油</span>
+    </div>
+
+    <!-- 下: 動きの操作、見方ごとの操作、見方の切り替え -->
+    <div id="bottom">
+      <p id="tip" hidden></p>
+      <div id="readout">
+        <div class="ro-top">
+          <button type="button" id="btn-play" class="primary">一時停止</button>
+          <button type="button" id="btn-step">少し進める</button>
+          <button type="button" id="ro-more" aria-expanded="false" aria-controls="ro-full">
+            <b id="ro-mini"></b><span>流量・速さを変える</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 14 5-5 5 5"/></svg>
+          </button>
+        </div>
+        <div id="ro-full">
+          <label class="sel">再生の速さ
+            <select id="speed">
+              <option value="0.01">実物の 1/100</option>
+              <option value="0.02">実物の 1/50</option>
+              <option value="0.05" selected>実物の 1/20</option>
+              <option value="0.1">実物の 1/10</option>
+              <option value="0.25">実物の 1/4</option>
+              <option value="1">実物と同じ速さ</option>
+            </select>
+          </label>
+          <hr />
+          <label class="flow" for="flow"><span>流量</span><b id="ro-flow">-</b></label>
+          <input type="range" id="flow" min="20" max="600" step="10" value="200" />
+          <div class="ends"><span>20</span><span>600 L/h</span></div>
+          <div class="kv"><span>ピストンの回転（実物）</span><b id="ro-rps">-</b></div>
+          <div class="kv"><span>ピストンの回転（画面）</span><b id="ro-speed">-</b></div>
+          <div class="kv"><span>流れた量の合計</span><b id="ro-total">-</b><button type="button" id="btn-reset-total">0 に戻す</button></div>
+        </div>
+      </div>
+
+      <div id="ctx">
+        <div class="ctx-clip">
+          <div class="seg" id="clip-axis" role="group" aria-label="切る向き">
+            <button type="button" data-axis="z" class="on">前後</button>
+            <button type="button" data-axis="x">左右</button>
+            <button type="button" data-axis="y">水平</button>
+          </div>
+          <label class="slider">切る位置<input type="range" id="clip-pos" min="-50" max="50" value="0" /></label>
+        </div>
+        <div class="ctx-explode">
+          <label class="slider">組み立て<input type="range" id="explode" min="0" max="100" value="0" /><span data-en="Exploded">分解</span></label>
+          <button type="button" id="btn-steps" class="primary">1 つずつ分解する</button>
+        </div>
+        <div class="ctx-compare">
+          <span>名前を押すと、その機種に切り替わります</span>
+          <button type="button" id="btn-compare-end" class="primary">並べるのをやめる</button>
+        </div>
+      </div>
+
+      <div id="dock" role="group" aria-label="見方の切り替え">
+        <button type="button" data-view="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>全体</span></button>
+        <button type="button" id="btn-ride"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg><span data-en="Ride with the oil">油の目線で<wbr />見る</span></button>
+        <button type="button" data-view="exploded"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18h14v3H5zM7 11.5h10v3H7zM9 3h6v5H9z"/></svg><span data-en="Explode">分解</span></button>
+        <button type="button" data-view="section"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M9 5H5v14h4M15 5h4v14h-4"/><path d="M15 5h4v14h-4z" fill="currentColor" opacity=".35"/></svg><span>断面</span></button>
+        <button type="button" data-view="flow"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3" stroke-dasharray="2.6 2.4"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg><span>透かす</span></button>
+        <button type="button" data-view="top"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="17.5" rx="8.5" ry="3.8"/><path d="M12 2.5v10M8.5 9.5 12 13l3.5-3.5"/></svg><span>真上から</span></button>
       </div>
     </div>
 
@@ -35,7 +101,7 @@
       <p class="est-note" id="pi-est" hidden>この部品の形と位置は、資料に説明がないため推定で描いています。</p>
       <div class="row">
         <button id="pi-solo">この部品だけ見る</button>
-        <button id="pi-ghost">半透明にする</button>
+        <button id="pi-ghost" data-en="Ghost">透かす</button>
         <button id="pi-hide">隠す</button>
       </div>
     </div>
@@ -73,97 +139,39 @@
       </div>
     </div>
 
-    <aside id="panel" class="open">
-      <button id="panel-toggle" aria-label="メニューを開閉">≡ メニュー</button>
+    <aside id="panel" aria-labelledby="panel-title">
+      <div class="panel-head">
+        <h2 id="panel-title"></h2>
+        <button type="button" id="panel-close" aria-label="閉じる">×</button>
+      </div>
       <div class="panel-body">
-        <section>
-          <h2>機種</h2>
+        <div data-pane="model" hidden>
           <div class="grid variants" id="variants"></div>
           <dl class="variant-info" id="variant-info"></dl>
           <p class="hint" id="variant-note"></p>
           <p class="hint est-note" id="variant-est" hidden></p>
           <div class="row"><button id="btn-compare">全機種の表示部を並べて比べる</button></div>
           <p class="hint">計量部（本体・計量室・ピストン）は全機種で共通で、上に載る表示部が違います。</p>
-        </section>
+        </div>
 
-        <section>
-          <h2>見る</h2>
-          <div class="grid">
-            <button data-view="overview" class="primary">全体を見る</button>
-            <button data-view="top">計量室を上から</button>
-            <button data-view="section">半分に切る</button>
-            <button data-view="exploded">分解する</button>
-            <button data-view="flow">流れを透かして見る</button>
-            <button data-view="reset">はじめに戻す</button>
+        <div data-pane="parts" hidden>
+          <div class="row"><button id="btn-reset-view" type="button">最初の表示に戻す</button></div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="chk-labels" />部品の名前</label>
+            <label class="check"><input type="checkbox" id="chk-clip" />半分に切る</label>
+            <label class="check"><input type="checkbox" id="chk-oil" checked />管の中の油</label>
+            <label class="check"><input type="checkbox" id="chk-pockets" checked />計量室の色分け</label>
+            <label class="check"><input type="checkbox" id="chk-particles" checked />流れを見せる粒</label>
           </div>
-          <p class="hint">ドラッグで回転、右ドラッグ（2本指）で移動、ホイール（ピンチ）でズーム。部品をクリックすると説明が出ます。</p>
-        </section>
-
-        <section>
-          <h2 data-en="Exploded view">分解</h2>
-          <label class="slider">組み立て<input type="range" id="explode" min="0" max="100" value="0" />分解</label>
-          <div class="row">
-            <button id="btn-assemble">組み立てる</button>
-            <button id="btn-explode">分解する</button>
-          </div>
-          <div class="row"><button id="btn-steps" class="primary">1 つずつ分解する</button></div>
-          <p class="hint">「次へ」「前へ」で部品を 1 つずつ外し、外す部品とその役目を説明します。</p>
-        </section>
-
-        <section>
-          <h2>断面</h2>
-          <label class="check"><input type="checkbox" id="chk-clip" />半分に切る</label>
-          <div class="row seg" id="clip-axis">
-            <button data-axis="z" class="on">前後に</button>
-            <button data-axis="x">左右に</button>
-            <button data-axis="y">水平に</button>
-          </div>
-          <label class="slider">切る位置<input type="range" id="clip-pos" min="-50" max="50" value="0" /></label>
-          <p class="hint">切り口は明るい色で塗っています。流れに乗る粒は切らずに残します。</p>
-        </section>
-
-        <section>
-          <h2>動き</h2>
-          <label class="slider">流量 <b id="flow-label">200 L/h</b><input type="range" id="flow" min="20" max="600" step="10" value="200" /></label>
-          <label class="sel">画面の速さ
-            <select id="speed">
-              <option value="0.01">実際の 1/100</option>
-              <option value="0.02">実際の 1/50</option>
-              <option value="0.05" selected>実際の 1/20</option>
-              <option value="0.1">実際の 1/10</option>
-              <option value="0.25">実際の 1/4</option>
-              <option value="1">実際の速さ</option>
-            </select>
-          </label>
-          <div class="row">
-            <button id="btn-play" class="primary">一時停止</button>
-            <button id="btn-step">少し進める</button>
-            <button id="btn-reset-total">積算を 0 に</button>
-          </div>
-        </section>
-
-        <section>
-          <h2>流れの表示</h2>
-          <label class="check"><input type="checkbox" id="chk-oil" checked />流路の油</label>
-          <label class="check"><input type="checkbox" id="chk-pockets" checked />計量室の区画の色分け</label>
-          <label class="check"><input type="checkbox" id="chk-particles" checked />流れに乗る粒</label>
-          <label class="check"><input type="checkbox" id="chk-labels" />部品の名前</label>
-          <div class="row"><button id="btn-ride" class="primary">油の粒になって中を通る</button></div>
-          <p class="hint">油の一滴の目線で、入口から計量室を通って出口まで流れます（約 30 秒）。</p>
-        </section>
-
-        <section>
-          <h2>部品</h2>
-          <p class="hint">表示・半透明・隠すを部品ごとに切り替えられます。名前を押すと、その部品が見えるように外側を透かして説明を出します。</p>
-          <div id="parts"></div>
+          <p class="hint">部品ごとに「表示・透かす・隠す」を選べます。名前を押すと、その部品が見えるように外側を透かして説明を出します。配管につなぐ継手は、はじめは隠してあります。</p>
           <div class="row">
             <button id="btn-all-solid">すべて表示</button>
-            <button id="btn-all-ghost">すべて半透明</button>
+            <button id="btn-all-ghost">すべて透かす</button>
           </div>
-        </section>
+          <div id="parts"></div>
+        </div>
 
-        <section>
-          <h2>流量を測るしくみ</h2>
+        <div data-pane="howto" hidden>
           <ol class="howto">
             <li>入口から入った油は、ストレーナーを通り、本体の下の流路から<b>入口ポート</b>へ上がって計量室に入ります。</li>
             <li>計量室は<b>仕切り板</b>で入口側と出口側に分かれ、その中で切り欠きのある<b>リングピストン</b>が仕切り板をまたいでいます。</li>
@@ -172,15 +180,10 @@
             <li>ピストン中心のピンが<b>ドライバー</b>を回し、軸の上の<b>駆動マグネット</b>が、上ぶたごしに積算計の<b>従動マグネット</b>を回します。回った数を歯車で数えたものが積算量、回る速さが流量です。</li>
             <li>油を押しのけて体積そのものを数えるので、粘度や温度が変わっても精度が落ちにくく、前後に直管も要りません。</li>
           </ol>
-        </section>
-
-        <section>
           <h2>ほかの測り方と比べる</h2>
           <p class="hint">羽根車式（DOMINO AMD / PMD）とコリオリ式（AOM-CM）を、同じ配管に並べて比べられます。</p>
           <div class="row"><a class="btn-link" href="./compare.html">測定方式くらべ 3D を開く →</a></div>
-        </section>
-
-        <footer id="credits">
+          <footer id="credits">
           <p>
             参考:
             <a href="https://www.aquametro-oil-marine.com/en/products/contoil.html" target="_blank" rel="noopener">Aquametro Oil &amp; Marine「CONTOIL」製品ページ</a>、
@@ -191,6 +194,12 @@
             外形は VZO 15（ねじ込み形）のカタログの写真と寸法表（長さ 165 mm、幅 105 mm、高さ 106 mm）に合わせ、内部の寸法・形は原理が分かりやすいように描いたものです。「推定」の付いた部品は資料に説明がなく、形や位置を推定しています。メーカーの図面・公式の3Dデータではありません。
           </p>
         </footer>
+        </div>
+
+        <div data-pane="ar" hidden>
+          <p class="hint">スマホやタブレットのカメラを使って、目の前に流量計があるように見られます。対応する端末では、机や床に実物大で置けます。それ以外の端末やパソコンでは、カメラの映像に重ねて表示します。</p>
+          <div id="ar-slot"></div>
+        </div>
       </div>
     </aside>
 
