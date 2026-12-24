@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => freeze(page));
 async function capture(page, name, frames = 1) {
   await advance(page, frames);
   await expect(page).toHaveScreenshot(name + '.png', {
-    threshold: 0.15, maxDiffPixelRatio: 0.001, timeout: 45000,
+    threshold: 0.14, maxDiffPixelRatio: 0.001, timeout: 45000,
   });
 }
 
