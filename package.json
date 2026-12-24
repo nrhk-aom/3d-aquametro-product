@@ -10,7 +10,7 @@
     "check:i18n": "node scripts/check-i18n.mjs",
     "test": "vitest run tests/unit",
     "test:browser": "playwright test",
-    "verify": "npm run check:i18n && npm test && npm run build && npm run test:browser"
+    "verify": "node scripts/harness.mjs checkout && npm run check:i18n && npm test -- --reporter=default --reporter=json --outputFile=.harness-results/unit.json && npm run build && npm run test:browser && node scripts/harness.mjs results && node scripts/harness.mjs checkout"
   },
   "dependencies": {
     "three": "0.187.0"

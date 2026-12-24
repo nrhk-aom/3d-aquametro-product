@@ -7,7 +7,12 @@ export default defineConfig({
   timeout: 180000,
   updateSnapshots: 'none',
   snapshotPathTemplate: '{testDir}/../baseline/{arg}{ext}',
-  reporter: [['line'], ['html', { open: 'never' }]],
+  forbidOnly: true,
+  reporter: [
+    ['line'],
+    ['html', { open: 'never' }],
+    ['json', { outputFile: '.harness-results/browser.json' }],
+  ],
   use: {
     baseURL: 'http://127.0.0.1:4173',
     viewport: { width: 1100, height: 760 },
