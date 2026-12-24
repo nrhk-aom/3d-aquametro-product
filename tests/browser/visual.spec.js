@@ -54,12 +54,14 @@ test('parts and comparison', async ({ page }) => {
     input.dispatchEvent(new Event('input'));
   });
   await capture(page, 'half', 34);
+  await page.click('[data-tab=parts]');
   await page.locator('.part-row .name').filter({ hasText: '回転ピストン' }).first().click();
   await capture(page, 'selected', 34);
   for (const mode of ['ghost', 'hide', 'solo']) {
     await page.click('#pi-' + mode);
     await capture(page, mode, 20);
   }
+  await page.click('[data-tab=model]');
   await page.click('#btn-compare');
   await capture(page, 'registers', 20);
 });
