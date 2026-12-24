@@ -1,6 +1,6 @@
 # 検証手順
 
-Linux x86-64、Node.js 22、npm を使用する。初回は次の順に実行する。
+Ubuntu 24.04 x86-64、Node.js 22、npm を使用する。初回は次の順に実行する。
 
 ```sh
 npm ci
