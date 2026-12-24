@@ -1,6 +1,5 @@
-name: ビルドと日英切り替えの確認
+name: ビルド・日英表示・回帰テスト
 
-# PR ごとに、日英切り替えに漏れがないこととビルドできることを確認する。公開 (デプロイ) はしない。
 on:
   pull_request:
     branches: [main]
@@ -13,10 +12,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run check:i18n # 日本語・英語の切り替えに漏れがないか
-      - run: npm run build
+      - uses: ./.github/actions/verify

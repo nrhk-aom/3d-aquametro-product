@@ -19,13 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run check:i18n # 日本語・英語の切り替えに漏れがないか
-      - run: npm run build
+      - uses: ./.github/actions/verify
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
