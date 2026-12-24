@@ -36,3 +36,18 @@ npm run verify
 ```
 
 複数の基準を持つテストでは変更された各ファイルを確認する。更新理由と対象画面を PR に記載する。CI での自動更新は行わない。
+
+## Phase 4.5 の固定と初回設定
+
+通常の変更は index.html、compare.html、src 内の JS と CSS、README.md、docs 内の Markdown に限定する。通常ファイル（Git モード 100644）を対象とする。他のファイルは .github/harness.json に Git オブジェクト ID を固定している。テスト追加、基準更新、閾値やワークフローの変更も通常の PR では拒否される。上記の画像更新コマンドは管理者が基準を改訂する際の差分確認用。基準の改訂には管理者による別途のルール管理が必要になる。
+
+- npm run verify は開始時と終了時に追跡ファイルと作業コピーを照合する。Vitest の合格 5 件、Playwright の期待どおりの結果 42 件を実行後の JSON から検査する。スキップ、件数変更、再試行での合格も失敗とする。
+- main に導入後、pull_request_target がマージ先のコードで PR の Git ツリーを検査する。PR 側はデータとしてのみ扱う。検査スクリプト、ワークフロー、基準表自体の変更、ツリーの取得漏れも拒否する。判定結果を PR の先端コミットに harness-integrity として記録する。
+- マージ制限は GitHub のルールセットで強制する。初回導入 PR のマージ後、管理者が更新済みの main で以下を一度実行する。導入前に有効化すると初回 PR の必須チェックが存在しないためマージできなくなる。
+
+```sh
+gh api --method POST repos/nrhk-aom/3d-aquametro-product/rulesets --input .github/main-rules.json
+gh api repos/nrhk-aom/3d-aquametro-product/rules/branches/main
+```
+
+main への直接 push、強制 push、削除を禁止し、最新 main に追従した PR に GitHub Actions の build と harness-integrity を要求する。必要承認数は 0。ルールセットの管理権限は AI から分離する。書き込み可能な同一リポジトリの別ワークフローも Actions 名義でステータスを発行できるため、AI を信頼しない運用では AI に本体の書き込み権限を渡さず、フォークから PR を作成する。
