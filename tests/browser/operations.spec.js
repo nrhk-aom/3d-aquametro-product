@@ -35,7 +35,9 @@ test('steps, variant restart, comparison and return from exploded section', asyn
   await freeze(page);
   await page.goto('/?lang=en#VZF3');
   await expect(page.locator('#variants .on')).toHaveText('VZF3');
+  await page.click('[data-view=exploded]');
   await page.click('#btn-steps');
+  await page.click('[data-tab=model]');
   await page.click('#st-next');
   const title = await page.textContent('#st-title');
   await page.keyboard.press('ArrowRight');
@@ -119,8 +121,9 @@ test.describe('touch controls', () => {
   test('switch all models with a transparent shared part', async ({ page }) => {
     await freeze(page);
     await page.goto('/?lang=ja');
-    await page.tap('#panel-toggle');
+    await page.tap('[data-tab=parts]');
     await page.tap('#btn-all-ghost');
+    await page.tap('[data-tab=model]');
     const buttons = page.locator('#variants button');
     await expect(buttons).toHaveCount(variants.length);
     for (const [index, id] of variants.entries()) {
@@ -128,6 +131,7 @@ test.describe('touch controls', () => {
       await expect(page).toHaveURL(new RegExp('#' + id + '$'));
       expect(await page.evaluate(() => window.__contoil.parts.housing.mode)).toBe('ghost');
     }
+    await page.tap('[data-view=exploded]');
     await page.tap('#btn-steps');
     await expect(page.locator('#panel')).not.toHaveClass(/open/);
     await page.tap('#st-next');
