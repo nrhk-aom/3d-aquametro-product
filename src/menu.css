@@ -216,6 +216,125 @@
   vertical-align: 1px;
 }
 
+/* ---- 壊してみる: 説明と、実際に流れた量・読みの比べ */
+#break-card {
+  position: fixed;
+  top: 94px;
+  left: 12px;
+  z-index: 4;
+  width: 316px;
+  padding: 11px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+#break-card[hidden] {
+  display: none;
+}
+
+#break-card h2 {
+  margin: 0 0 3px;
+  color: var(--text);
+  font-size: 15px;
+}
+
+#break-card p {
+  margin: 0;
+}
+
+.brk-bars {
+  display: grid;
+  gap: 5px 14px;
+  margin: 7px 0 5px;
+}
+
+.brk-bars > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+
+.brk-bars b {
+  font-variant-numeric: tabular-nums;
+}
+
+.brk-bars i {
+  grid-column: 1 / -1;
+  height: 7px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.brk-bars u {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #f2b134;
+}
+
+.brk-bars .read u {
+  background: #5fa0ff;
+}
+
+#break-card .brk-diff {
+  color: #ff9aa8;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+#break-card .brk-diff.ok {
+  color: #8fdca8;
+}
+
+#break-card .brk-note {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+/* 3D の中の名札。線の先が、指している所に来る */
+.callout {
+  width: 0;
+  height: 0;
+}
+
+.callout span {
+  position: absolute;
+  bottom: 34px;
+  left: 26px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: #c0364c;
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.callout::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 44px;
+  height: 1.5px;
+  background: #ff8f9f;
+  transform-origin: 0 100%;
+  transform: rotate(-52deg);
+}
+
+.callout.left span {
+  left: auto;
+  right: 26px;
+}
+
+.callout.left::before {
+  transform: rotate(-128deg);
+}
+
 /* ---- 下: 見方の切り替え */
 #bottom {
   display: contents;
@@ -262,9 +381,17 @@
   color: #ffc861;
 }
 
+#dock [data-view='break'] {
+  color: #ff9a9a;
+}
+
 #dock button.on {
   background: var(--accent);
   color: #fff;
+}
+
+#dock [data-view='break'].on {
+  background: #c0364c;
 }
 
 /* 見方ごとの操作 */
@@ -320,7 +447,22 @@
   border-radius: 0 8px 8px 0;
 }
 
-body.clip-on #ctx .ctx-clip,
+#ctx .ctx-break .slider input {
+  width: 100px;
+}
+
+#brk-level-box[hidden] {
+  display: none;
+}
+
+/* 「壊してみる」の間は、合計は説明の中の読みと同じなので出さない */
+body[data-mode='break'] #readout .total,
+body[data-mode='break'] #ctx .ctx-clip {
+  display: none;
+}
+
+body[data-mode='break'] #ctx .ctx-break,
+body.clip-on:not([data-mode='break']) #ctx .ctx-clip,
 body[data-mode='exploded'] #ctx .ctx-explode,
 body.comparing #ctx .ctx-compare {
   display: flex;
@@ -455,6 +597,7 @@ body.comparing #ctx .ctx-compare {
 
 /* 部品の説明と色の説明は同じ場所に出るので、説明を優先する */
 body.part-selected #legend,
+body.part-selected #break-card,
 body.stepping #legend,
 body.stepping #dock,
 body.stepping #ctx,
@@ -478,12 +621,13 @@ body.ar-on #tabs {
   top: calc(max(10px, env(safe-area-inset-top)) + 104px);
 }
 
-body.ar-on #panel {
+body.ar-on #panel,
+body.ar-on #break-card {
   top: calc(max(10px, env(safe-area-inset-top)) + 156px);
 }
 
 /* 中くらいの幅: 下に 3 つ並ばないので、見方の切り替えを右に寄せる */
-@media (min-width: 701px) and (max-width: 1140px) {
+@media (min-width: 701px) and (max-width: 1260px) {
   #dock,
   #ctx,
   #tip {
@@ -491,13 +635,30 @@ body.ar-on #panel {
   }
 
   #dock button {
-    width: 84px;
+    width: clamp(53px, calc((100vw - 310px) / 7 - 2px), 84px);
   }
 }
 
 @media (min-width: 701px) and (max-width: 880px) {
   #dock button {
-    width: 66px;
+    font-size: 10.5px;
+  }
+}
+
+/* 壊れ方のボタンと程度のつまみが横に並ばないとき */
+@media (min-width: 701px) and (max-width: 1000px) {
+  #ctx .ctx-break {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  #ctx .ctx-break .seg button {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  body.panel-open #ctx .ctx-break {
+    display: none;
   }
 }
 
@@ -509,6 +670,11 @@ body.ar-on #panel {
 
   body.panel-open #ctx .slider input {
     width: 110px;
+  }
+
+  body.panel-open #ctx .ctx-break {
+    flex-direction: column;
+    gap: 4px;
   }
 }
 
@@ -654,6 +820,41 @@ body.ar-on #panel {
     line-height: 1.7;
   }
 
+  #break-card {
+    top: 124px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    padding: 7px 12px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .brk-bars {
+    grid-template-columns: 1fr 1fr;
+    margin: 5px 0 3px;
+  }
+
+  #ctx .ctx-break {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  #ctx .ctx-break .seg,
+  #ctx .ctx-break .slider {
+    width: 100%;
+  }
+
+  #ctx .ctx-break .seg button {
+    flex: 1 1 auto;
+    padding: 4px;
+    font-size: 11.5px;
+  }
+
+  #ctx .ctx-break .slider input {
+    flex: 1;
+  }
+
   #legend h2 {
     flex-basis: 100%;
     font-size: 11px;
@@ -711,7 +912,12 @@ body.ar-on #panel {
     width: auto;
     min-width: 0;
     height: 60px;
-    font-size: 11px;
+    padding: 4px 0;
+    font-size: 10px;
+  }
+
+  #dock [data-view='break'] {
+    padding: 4px 3px;
   }
 
   /* 引き出しは、見方の切り替えの上に出す */
@@ -739,7 +945,7 @@ body.ar-on #panel {
     min-height: 42px;
   }
 
-  body.panel-open :is(#readout, #ctx, #tip, #legend),
+  body.panel-open :is(#readout, #ctx, #tip, #legend, #break-card),
   body.part-selected :is(#readout, #ctx),
   body.stepping.panel-open #stepper {
     display: none;
@@ -802,6 +1008,49 @@ body.ar-on #panel {
     top: 74px;
   }
 
+  #break-card {
+    top: 74px;
+    left: 8px;
+    width: 280px;
+    padding: 6px 12px;
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
+
+  .brk-bars {
+    gap: 2px;
+    margin: 3px 0;
+  }
+
+  .brk-bars i {
+    height: 5px;
+  }
+
+  #break-card .brk-note {
+    font-size: 10px;
+    line-height: 1.3;
+  }
+
+  #ctx .ctx-break {
+    flex-direction: row;
+    gap: 10px;
+  }
+
+  #ctx .ctx-break .seg button {
+    padding: 4px 7px;
+    font-size: 11.5px;
+  }
+
+  #ctx .ctx-break .slider {
+    gap: 5px;
+    font-size: 11.5px;
+  }
+
+  #ctx .ctx-break .slider input {
+    width: 60px;
+    min-width: 0;
+  }
+
   #part-info {
     width: 290px;
     max-height: calc(100vh - 82px);
@@ -814,7 +1063,7 @@ body.ar-on #panel {
 
   #readout {
     bottom: 8px;
-    width: min(376px, calc(100vw - 468px));
+    width: min(376px, calc(100vw - 484px));
     max-height: calc(100vh - 74px);
     overflow-y: auto;
   }
@@ -839,7 +1088,7 @@ body.ar-on #panel {
   }
 
   #dock button {
-    width: 72px;
+    width: 64px;
     height: 48px;
     gap: 2px;
     font-size: 11px;
