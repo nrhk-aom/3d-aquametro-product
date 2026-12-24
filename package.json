@@ -7,15 +7,21 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check:i18n": "node scripts/check-i18n.mjs"
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "test": "vitest run tests/unit",
+    "test:browser": "playwright test",
+    "verify": "node scripts/harness.mjs checkout && npm run check:i18n && npm test -- --reporter=default --reporter=json --outputFile=.harness-results/unit.json && npm run build && npm run test:browser && node scripts/harness.mjs results && node scripts/harness.mjs checkout"
   },
   "dependencies": {
     "three": "0.187.0"
   },
   "devDependencies": {
+    "@expo-google-fonts/noto-sans-jp": "0.4.4",
+    "@playwright/test": "1.56.1",
     "acorn": "8.19.2",
     "acorn-walk": "8.3.5",
     "jsdom": "31.3.0",
-    "vite": "7.3.8"
+    "vite": "7.3.8",
+    "vitest": "4.0.18"
   }
 }

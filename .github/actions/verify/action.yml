@@ -1,0 +1,24 @@
+name: Verify production build
+description: Check translations, simulation, browser interactions and Linux visual baselines
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v5
+      with:
+        node-version: 22
+        cache: npm
+    - run: npm ci
+      shell: bash
+    - run: npx playwright install --with-deps --only-shell chromium
+      shell: bash
+    - run: npm run verify
+      shell: bash
+    - uses: actions/upload-artifact@v4
+      if: failure()
+      with:
+        name: regression-report
+        path: |
+          playwright-report/
+          test-results/
+        if-no-files-found: ignore
+        retention-days: 14
