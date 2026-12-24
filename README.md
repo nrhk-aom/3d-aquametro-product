@@ -2,7 +2,7 @@
 
 Aquametro の油用流量計 **CONTOIL**（回転ピストン式、DN 15）の各機種を 3D で表示し、分解・断面・部品の透明化と、中を流れる油・ピストンの動きから「なぜ流量が測れるのか」を確かめられる Web ページです。
 
-公開ページ: https://nrhk-ist.github.io/3d-aquametro-product/
+公開ページ: https://nrhk-aom.github.io/3d-aquametro-product/
 
 ## できること
 
@@ -104,11 +104,13 @@ npm run build  # dist/ に出力
 
 ## 公開
 
-`main` に push すると、GitHub Actions（`.github/workflows/deploy.yml`）でビルドして GitHub Pages に公開します。リポジトリの Settings → Pages で Source を「GitHub Actions」にしておく必要があります。PR ではビルドできることだけを確認します（`.github/workflows/check.yml`）。
+PR を `main` にマージすると、GitHub Actions（`.github/workflows/deploy.yml`）で検証・ビルドして GitHub Pages に公開します（`main` への直接の push は禁止）。リポジトリの Settings → Pages で Source を「GitHub Actions」にしておく必要があります。PR では、日英の訳・単体テスト・ビルド・ブラウザでの回帰テスト（`.github/workflows/check.yml`）と、固定したファイルが変わっていないこと（`.github/workflows/harness.yml`）を確認します。詳しくは [検証手順](docs/testing.md)。
+
+`harness.yml` は `pull_request_target` で動きます。GitHub の公開リポジトリでは初期設定で止められるため、Settings → Actions → Policies で許可しておく必要があります。
 
 ## 測定方式くらべ（`compare.html`）
 
-公開ページ: https://nrhk-ist.github.io/3d-aquametro-product/compare.html
+公開ページ: https://nrhk-aom.github.io/3d-aquametro-product/compare.html
 
 同じ配管に 3 つの方式の流量計を直列に並べ、同じ流れを測ったときの「何が動くか」「読みがどう違うか」を比べるページです。`#rotary` `#impeller` `#coriolis` で各方式に寄った状態で開けます。
 
