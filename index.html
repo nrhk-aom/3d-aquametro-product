@@ -32,6 +32,19 @@
       <span><i style="background: #e8c95a"></i>管の中の油</span>
     </div>
 
+    <!-- 「壊してみる」の説明と、実際に流れた量・読みの比べ -->
+    <div id="break-card" hidden>
+      <h2 id="brk-title"></h2>
+      <p id="brk-text"></p>
+      <div class="brk-bars">
+        <div><span>実際に流れた量</span><b id="brk-actual"></b><i class="actual"><u id="brk-actual-bar"></u></i></div>
+        <div><span>流量計の読み</span><b id="brk-read"></b><i class="read"><u id="brk-read-bar"></u></i></div>
+      </div>
+      <p class="brk-diff" id="brk-diff"></p>
+      <p class="brk-note" id="brk-healthy" hidden></p>
+      <p class="brk-note" id="brk-note">数字は目安です。動きは大げさに描いています。</p>
+    </div>
+
     <!-- 下: 動きの操作、見方ごとの操作、見方の切り替え -->
     <div id="bottom">
       <p id="tip" hidden></p>
@@ -60,7 +73,7 @@
           <div class="ends"><span>20</span><span>600 L/h</span></div>
           <div class="kv"><span>ピストンの回転（実物）</span><b id="ro-rps">-</b></div>
           <div class="kv"><span>ピストンの回転（画面）</span><b id="ro-speed">-</b></div>
-          <div class="kv"><span>流れた量の合計</span><b id="ro-total">-</b><button type="button" id="btn-reset-total">0 に戻す</button></div>
+          <div class="kv total"><span>流れた量の合計</span><b id="ro-total">-</b><button type="button" id="btn-reset-total">0 に戻す</button></div>
         </div>
       </div>
 
@@ -77,6 +90,15 @@
           <label class="slider">組み立て<input type="range" id="explode" min="0" max="100" value="0" /><span data-en="Exploded">分解</span></label>
           <button type="button" id="btn-steps" class="primary">1 つずつ分解する</button>
         </div>
+        <div class="ctx-break">
+          <div class="seg" id="brk-kind" role="group" aria-label="壊れ方">
+            <button type="button" data-kind="none">正常</button>
+            <button type="button" data-kind="wear">ピストンのすり減り</button>
+            <button type="button" data-kind="clog">網の詰まり</button>
+            <button type="button" data-kind="magnet">磁石が外れる</button>
+          </div>
+          <label class="slider" id="brk-level-box"><span>軽い</span><input type="range" id="brk-level" min="0" max="100" value="70" aria-label="壊れ方の程度" /><span>ひどい</span></label>
+        </div>
         <div class="ctx-compare">
           <span>名前を押すと、その機種に切り替わります</span>
           <button type="button" id="btn-compare-end" class="primary">並べるのをやめる</button>
@@ -90,6 +112,7 @@
         <button type="button" data-view="section"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M9 5H5v14h4M15 5h4v14h-4"/><path d="M15 5h4v14h-4z" fill="currentColor" opacity=".35"/></svg><span>断面</span></button>
         <button type="button" data-view="flow"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3" stroke-dasharray="2.6 2.4"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg><span>透かす</span></button>
         <button type="button" data-view="top"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="17.5" rx="8.5" ry="3.8"/><path d="M12 2.5v10M8.5 9.5 12 13l3.5-3.5"/></svg><span>真上から</span></button>
+        <button type="button" data-view="break"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 8.5-8.5M9.5 6.5l3-3 3.5 2 2-1 3 3-1 2 1.5 3-3 3z"/></svg><span data-en="Break it">壊して<wbr />みる</span></button>
       </div>
     </div>
 

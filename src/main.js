@@ -10,6 +10,7 @@ import { CYCLE_VOLUME_L, TAU, G } from './kinematics.js';
 import { setupAR } from './ar.js';
 import { createStepper, createArrow, buildDisassemblyClip, disassemblyOrder } from './steps.js';
 import { createRide } from './ride.js';
+import { createBreaker } from './breaker.js';
 import { fitView } from './view-fit.js';
 import { L, locale, localizePage } from './i18n.js';
 import EN from './i18n/index-en.js';
@@ -137,6 +138,7 @@ const state = {
 // ------------------------------------------------------------------ 画面の部品
 
 const $ = (id) => document.getElementById(id);
+const fmt = (n, d) => n.toLocaleString(locale, { minimumFractionDigits: d, maximumFractionDigits: d });
 
 // 右上のタブと引き出し。閉じるときは null
 const TAB_TITLES = {
@@ -185,6 +187,10 @@ $('ro-more').addEventListener('click', () => {
 // 今の見方。下のボタンの色と、その見方で使う操作・色の説明を合わせる。'' はどれでもないとき
 let view = '';
 function setView(v) {
+  if (v !== 'break' && breaker.on) {
+    breaker.stop();
+    updateMini();
+  }
   view = v;
   document.body.dataset.mode = v;
   for (const b of document.querySelectorAll('#dock [data-view]')) {
@@ -270,10 +276,14 @@ $('speed').addEventListener('change', (e) => {
   state.speed = Number(e.target.value);
   updateMini();
 });
-function updateMini() {
-  $('ro-mini').textContent = `${state.flow} L/h・${$('speed').selectedOptions[0].textContent}`; // i18n-ignore: 選択肢の文字は訳してある
+// 網が詰まって流れが減っているときは「設定した流量 → 実際の流量」
+function flowText() {
+  const q = breaker.flow();
+  return q < state.flow ? `${fmt(state.flow, 0)} → ${fmt(q, 0)} L/h` : `${fmt(state.flow, 0)} L/h`;
 }
-updateMini();
+function updateMini() {
+  $('ro-mini').textContent = `${fmt(breaker.flow(), 0)} L/h・${$('speed').selectedOptions[0].textContent}`; // i18n-ignore: 選択肢の文字は訳してある
+}
 const btnPlay = $('btn-play');
 function setPlaying(on) {
   state.playing = on;
@@ -381,6 +391,7 @@ for (const v of VARIANTS) {
     useVariant(v.id);
     // 1 つずつ分解している途中なら、選んだ機種で手順をはじめからやり直す
     if (stepper.on) stepper.start();
+    else if (breaker.on) breaker.refresh();
     else showChanged();
   });
   $('variants').appendChild(b);
@@ -618,10 +629,12 @@ function measureFree() {
   bottom('ctx');
   if (narrow.matches) {
     top('legend');
+    top('break-card');
     for (const id of ['readout', 'panel', 'part-info']) bottom(id);
   } else {
     free.r = Math.min(free.r, rect('panel')?.left ?? W);
     if (small.matches) free.l = rect('legend')?.right ?? 0;
+    free.l = Math.max(free.l, rect('break-card')?.right ?? 0);
     if (small.matches || openTab) free.l = Math.max(free.l, rect('part-info')?.right ?? 0);
   }
   return free;
@@ -670,16 +683,16 @@ const VIEWS = {
     setModes(baseMode);
     frameView(boxOf(parts), [205, 165, 280], { pad: 1.1 });
   },
-  top() {
-    setView('top');
+  top(name = 'top') {
+    setView(name);
     setExplode(0);
     setClip(false);
     const hide = new Set(['cover', 'coverScrews', 'driveMagnet', 'bigGasket', 'topLid', 'lidScrews']);
     setModes((p) => (hide.has(p.id) || p.register ? 'hidden' : p.id === 'housing' ? 'ghost' : baseMode(p)));
     frameView(boxOf([byId.chamber]), [0, 167, 59], { pad: 1.45 });
   },
-  section() {
-    setView('section');
+  section(name = 'section') {
+    setView(name);
     setExplode(0);
     setModes(baseMode);
     setClipAxis('z');
@@ -693,13 +706,19 @@ const VIEWS = {
     setExplode(1);
     frameView(boxOf(parts, 1), [420, 220, 600], { pad: 1.05 });
   },
-  flow() {
-    setView('flow');
+  flow(name = 'flow') {
+    setView(name);
     setExplode(0);
     setClip(false);
     const ghost = new Set(['housing', 'chamber', 'cover', 'topLid', 'registerCase', 'bigGasket', 'smallGasket', 'lidScrews', 'coverScrews']);
     setModes((p) => (ghost.has(p.id) ? 'ghost' : baseMode(p)));
     frameView(boxOf(parts), [140, 165, 220], { pad: 1.02 });
+  },
+  break() {
+    if (comparing) setCompare(false);
+    select(null);
+    setPlaying(true);
+    breaker.start();
   },
   reset() {
     VIEWS.overview();
@@ -717,6 +736,25 @@ for (const b of document.querySelectorAll('[data-view]'))
     if (narrow.matches) setTab(null);
     VIEWS[b.dataset.view]();
   });
+
+// 壊してみる: 症状ごとに、悪い所が見える見方にして寄る
+const breaker = createBreaker({
+  model,
+  state,
+  fluid,
+  onPick(kind) {
+    updateMini();
+    if (kind === 'wear') VIEWS.top('break');
+    else if (kind === 'clog') {
+      VIEWS.section('break');
+      frameView(new THREE.Box3(new THREE.Vector3(-84, G.bottomY, -40), new THREE.Vector3(50, 58, 0)), [45, 70, 250], { pad: 1.02 });
+    } else {
+      VIEWS.flow('break');
+      if (kind === 'magnet') frameView(new THREE.Box3(new THREE.Vector3(-52, -5, -40), new THREE.Vector3(52, 60, 40)), [90, 75, 220], { pad: 1.02 });
+    }
+  },
+});
+$('brk-level').addEventListener('input', updateMini);
 
 // 1 つずつ分解する。AR の間は外す部品の上に矢印を出す
 const stepArrow = createArrow();
@@ -789,6 +827,7 @@ const ride = createRide({
 });
 $('btn-ride').addEventListener('click', () => ride.start());
 
+updateMini();
 useVariant(decodeURIComponent(location.hash.slice(1)) || 'VZO');
 VIEWS.overview();
 framing.jump = true;
@@ -797,7 +836,6 @@ framing.jump = true;
 
 const timer = new THREE.Timer();
 timer.connect(document);
-const fmt = (n, d) => n.toLocaleString(locale, { minimumFractionDigits: d, maximumFractionDigits: d });
 
 function frame(time, xrFrame) {
   timer.update(time);
@@ -805,7 +843,7 @@ function frame(time, xrFrame) {
   const dt = Math.max(0, Math.min(timer.getDelta(), 0.05));
 
   // ピストンの回転: 1 回転 = CYCLE_VOLUME_L
-  const rps = state.flow / 3600 / CYCLE_VOLUME_L;
+  const rps = breaker.pistonFlow() / 3600 / CYCLE_VOLUME_L;
   let dTheta = 0;
   if (ride.riding) dTheta = ride.advance(dt);
   else if (state.playing) dTheta = rps * state.speed * TAU * dt;
@@ -814,17 +852,18 @@ function frame(time, xrFrame) {
     state.step -= dTheta;
   }
   state.theta += dTheta;
-  state.volume += (dTheta / TAU) * CYCLE_VOLUME_L;
+  state.volume += breaker.advance(dTheta, (dTheta / TAU) * CYCLE_VOLUME_L);
 
   state.explode += (state.explodeTarget - state.explode) * Math.min(1, dt * 5);
   if (Math.abs(state.explodeTarget - state.explode) < 1e-4) state.explode = state.explodeTarget;
   stepper.update(dt);
   let lifted = 0;
+  const registerState = breaker.registerState();
   for (const p of parts) {
     const k = Math.max(state.explode, stepper.lift(p));
     if (p.id !== 'couplings') lifted = Math.max(lifted, k);
     p.setExplode(k);
-    p.update(state);
+    p.update(p.register ? registerState : state);
   }
   if (comparing) for (const { list } of variantSets.values()) for (const p of list) if (!parts.includes(p)) p.update(state);
   // 切り替えた直後は、変わった部品を点滅させる
@@ -835,6 +874,7 @@ function frame(time, xrFrame) {
     if (now >= flashUntil) flashUntil = 0;
   }
   fluid.update(state.theta, byId.chamber.root.position, lifted);
+  breaker.update();
 
   updateLayout(dt);
   // WebXR の間は端末の動きが視点になる
@@ -849,7 +889,7 @@ function frame(time, xrFrame) {
     controls.update();
   }
 
-  $('ro-flow').textContent = `${fmt(state.flow, 0)} L/h`;
+  $('ro-flow').textContent = flowText();
   $('ro-rps').textContent = L(`${fmt(rps, 2)} 回/秒`, `${fmt(rps, 2)} rev/s`);
   $('ro-speed').textContent = state.playing ? L(`${fmt(rps * state.speed, 2)} 回/秒`, `${fmt(rps * state.speed, 2)} rev/s`) : L('停止中', 'Paused');
   $('ro-total').textContent = `${fmt(state.volume, 3)} L`;
@@ -945,4 +985,4 @@ addEventListener('resize', () => {
 });
 
 // 確認用
-window.__contoil = { layout, setTab, ar, ride, stepper, stepsExport, stepArrow, camera, controls, setCompare, showChanged, state, get parts() { return byId; }, VIEWS, setClipAxis, setClip, setMode, select, useVariant };
+window.__contoil = { layout, setTab, ar, ride, breaker, stepper, stepsExport, stepArrow, camera, controls, setCompare, showChanged, state, get parts() { return byId; }, VIEWS, setClipAxis, setClip, setMode, select, useVariant };
