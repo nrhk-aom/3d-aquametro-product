@@ -196,9 +196,17 @@ function setView(v) {
 }
 
 // 回し方の案内。はじめて触るまで出す
-$('tip').textContent = matchMedia('(pointer: coarse)').matches
-  ? L('指で回す・2 本指で拡大・部品を押すと説明', 'Drag to turn · pinch to zoom · tap a part')
-  : L('ドラッグで回す・ホイールで拡大・右ドラッグで移動・部品を押すと説明', 'Drag to turn · scroll to zoom · right-drag to move · click a part for details');
+// 狭い画面で折り返すときに語句の途中で切れないように、語句ごとに分けて入れる
+const tipParts = matchMedia('(pointer: coarse)').matches
+  ? L('指で回す・|2 本指で拡大・|部品を押すと説明', 'Drag to turn · |pinch to zoom · |tap a part')
+  : L('ドラッグで回す・|ホイールで拡大・|右ドラッグで移動・|部品を押すと説明', 'Drag to turn · |scroll to zoom · |right-drag to move · |click a part for details');
+$('tip').append(
+  ...tipParts.split('|').flatMap((t) => {
+    const span = document.createElement('span');
+    span.textContent = t.trimEnd();
+    return [span, t.endsWith(' ') ? ' ' : document.createElement('wbr')];
+  }),
+);
 $('tip').hidden = false;
 
 // 分解

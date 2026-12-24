@@ -332,6 +332,7 @@ body.comparing #ctx .ctx-compare {
   bottom: 100px;
   transform: translateX(-50%);
   z-index: 4;
+  width: max-content;
   margin: 0;
   padding: 7px 14px;
   border-radius: 20px;
@@ -340,6 +341,10 @@ body.comparing #ctx .ctx-compare {
   font-size: 12.5px;
   white-space: nowrap;
   pointer-events: none;
+}
+
+#tip span {
+  white-space: nowrap;
 }
 
 #tip[hidden] {
