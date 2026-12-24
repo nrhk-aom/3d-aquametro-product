@@ -674,6 +674,10 @@ body.ar-on #panel {
 
   #bottom > #tip {
     align-self: center;
+    max-width: 100%;
+    text-align: center;
+    white-space: normal;
+    text-wrap: balance;
     pointer-events: none;
   }
 
