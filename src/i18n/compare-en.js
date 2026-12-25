@@ -1,5 +1,6 @@
 // compare.html の英語（キーは日本語の文字。src/i18n.js の localizePage を参照）
 export default {
+  '3D はイメージです。実物とは形や動きが異なります': 'Illustration only. Shape and motion differ from the real product.',
   '流量計の測定方式くらべ 3D': 'Flow Meter Measuring Principles 3D',
   '回転ピストン式（CONTOIL・DOMINO ARD）、羽根車式（DOMINO AMD・PMD）、コリオリ式（AOM-CM）の流量計を同じ配管に並べ、何が回る・振れるから流量が測れるのかを 3D で比べられます。':
     'Rotary piston (CONTOIL, DOMINO ARD), impeller (DOMINO AMD, PMD) and Coriolis (AOM-CM) flow meters in one pipeline: compare in 3D what turns or vibrates so that each can measure flow.',

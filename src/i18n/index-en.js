@@ -1,6 +1,7 @@
 // index.html の英語（キーは日本語の文字。src/i18n.js の localizePage を参照）
 // 用語は Aquametro の英語の資料（CONTOIL VZ. DN 15–50 データシート VD 4-300 e など）に合わせる
 export default {
+  '3D はイメージです。実物とは形や動きが異なります': 'Illustration only. Shape and motion differ from the real product.',
   'CONTOIL 流量計 3D': 'CONTOIL Flow Meter 3D',
   'Aquametro の油用流量計 CONTOIL（回転ピストン式）を3Dで分解・断面表示し、中を流れる油とピストンの動きから流量を測るしくみを見られます。':
     'Explore the Aquametro CONTOIL rotary piston oil meter in 3D: take it apart, cut it in half, and see how the oil flowing through and the moving piston measure the flow.',
