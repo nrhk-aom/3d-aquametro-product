@@ -109,4 +109,13 @@ export default {
   '次の部品へ': 'Next part',
   'もう一度': 'Play again',
   '壊してみる': 'Break it',
+  '直してみる（3 台）': 'Repair it (3 meters)',
+  '修理モード': 'Repair mode',
+  '修理モードを終わる': 'Close repair mode',
+  '1 調べる': '1 Inspect',
+  '2 開けて直す': '2 Open and fix',
+  '3 確かめる': '3 Check',
+  '実際に流した量': 'Actually passed',
+  '中を透かして見る': 'Look inside',
+  '直し方は、この 3D モデルの形から考えたものです。メーカーの整備手順ではありません。数字は目安です。': 'The repairs are worked out from the shape of this 3D model. They are not the manufacturer’s service procedure. The figures are examples.',
 };

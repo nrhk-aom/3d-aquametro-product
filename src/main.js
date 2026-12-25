@@ -12,6 +12,7 @@ import { createStepper, createArrow, buildDisassemblyClip, disassemblyOrder } fr
 import { createRide } from './ride.js';
 import { createBreaker } from './breaker.js';
 import { createPuzzle } from './puzzle.js';
+import { createRepair } from './repair.js';
 import { fitView } from './view-fit.js';
 import { L, locale, localizePage } from './i18n.js';
 import EN from './i18n/index-en.js';
@@ -171,7 +172,7 @@ function closePanel() {
 }
 $('panel-close').addEventListener('click', closePanel);
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && openTab && !stepper.on && !ride.riding && !puzzle.on) closePanel();
+  if (e.key === 'Escape' && openTab && !stepper.on && !ride.riding && !puzzle.on && !repair.on) closePanel();
 });
 
 // 狭い画面では、流量・速さの操作を 1 行に畳んでおく
@@ -554,7 +555,7 @@ const pointer = new THREE.Vector2();
 let downAt = null;
 renderer.domElement.addEventListener('pointerdown', (e) => (downAt = [e.clientX, e.clientY]));
 renderer.domElement.addEventListener('pointerup', (e) => {
-  if (ride.riding || puzzle.on || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+  if (ride.riding || puzzle.on || repair.on || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
   pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
   const meshes = parts.filter((p) => p.mode === 'solid').flatMap((p) => p.meshes);
@@ -626,10 +627,11 @@ function measureFree() {
   };
   const top = (id) => (free.t = Math.max(free.t, rect(id)?.bottom ?? 0));
   const bottom = (id) => (free.b = Math.min(free.b, rect(id)?.top ?? H));
-  if (puzzle.on) {
+  const quiz = puzzle.on ? 'puzzle' : repair.on ? 'repair' : null;
+  if (quiz) {
     // 低い画面では左、ほかでは下に出る
-    if (low.matches) free.l = rect('puzzle').right;
-    else bottom('puzzle');
+    if (low.matches) free.l = rect(quiz).right;
+    else bottom(quiz);
     if (narrow.matches) top('title');
     return free;
   }
@@ -797,6 +799,20 @@ const stepper = createStepper({
 });
 $('btn-steps').addEventListener('click', () => stepper.start());
 
+// 組み立てパズルと修理モードを始める前に、ほかの見方を片付ける
+function clearStage() {
+  stepper.stop();
+  if (comparing) setCompare(false);
+  select(null);
+  setTab(null);
+  setView('');
+  flashUntil = 0;
+  for (const p of parts) if (p.register) p.setHighlight(false);
+  setClip(false);
+  setExplode(0);
+  state.explode = 0;
+}
+
 // 組み立てパズル
 const puzzle = createPuzzle({
   model,
@@ -809,22 +825,28 @@ const puzzle = createPuzzle({
   frameView,
   // 完成したら、外側を透かして油の流れを見せる
   showInside: () => VIEWS.flow(''),
-  onStart() {
-    stepper.stop();
-    if (comparing) setCompare(false);
-    select(null);
-    setTab(null);
-    setView('');
-    flashUntil = 0;
-    for (const p of parts) if (p.register) p.setHighlight(false);
-    setClip(false);
-    setExplode(0);
-    state.explode = 0;
-  },
+  onStart: clearStage,
   onStop: () => VIEWS.overview(),
   onBreak: () => VIEWS.break(),
 });
 $('btn-puzzle').addEventListener('click', () => puzzle.start());
+
+// 修理モード: 悪い所を当てて、直して、読みがそろうのを確かめる
+const repair = createRepair({
+  model,
+  state,
+  fluid,
+  breaker,
+  getParts: () => parts,
+  getById: () => byId,
+  setMode,
+  setPlaying,
+  frameView,
+  showOutside: () => VIEWS.overview(),
+  showInside: () => VIEWS.flow(''),
+  onStart: clearStage,
+});
+$('btn-repair').addEventListener('click', () => repair.start());
 
 // 油の粒になって中を通る
 const ride = createRide({
@@ -896,10 +918,11 @@ function frame(time, xrFrame) {
   if (Math.abs(state.explodeTarget - state.explode) < 1e-4) state.explode = state.explodeTarget;
   stepper.update(dt);
   puzzle.update(dt);
+  repair.update(dt);
   let lifted = 0;
   const registerState = breaker.registerState();
   for (const p of parts) {
-    const k = Math.max(state.explode, stepper.lift(p), puzzle.lift(p));
+    const k = Math.max(state.explode, stepper.lift(p), puzzle.lift(p), repair.lift(p));
     if (p.id !== 'couplings') lifted = Math.max(lifted, k);
     p.setExplode(k);
     p.update(p.register ? registerState : state);
@@ -1024,4 +1047,4 @@ addEventListener('resize', () => {
 });
 
 // 確認用
-window.__contoil = { layout, setTab, ar, ride, breaker, puzzle, stepper, stepsExport, stepArrow, camera, controls, setCompare, showChanged, state, get parts() { return byId; }, VIEWS, setClipAxis, setClip, setMode, select, useVariant };
+window.__contoil = { layout, setTab, ar, ride, breaker, puzzle, repair, stepper, stepsExport, stepArrow, camera, controls, setCompare, showChanged, state, get parts() { return byId; }, VIEWS, setClipAxis, setClip, setMode, select, useVariant };

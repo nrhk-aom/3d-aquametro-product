@@ -212,12 +212,20 @@ export function createBreaker({ model, state, fluid, onPick }) {
     },
     // 機種を替えたとき: 同じ症状のまま、はじめから見せ直す
     refresh: () => pick(st.kind),
+    // 修理モードで、中の様子だけを見せる。選んでいた症状と程度は stop で元に戻す
+    demo(kind) {
+      st.back = [st.kind, st.level];
+      [st.kind, st.level] = [kind, 0.7];
+      this.start();
+    },
     stop() {
       if (!st.on) return;
       st.on = false;
       state.volume = st.keep;
       $('break-card').hidden = true;
       show();
+      if (st.back) [st.kind, st.level] = st.back;
+      st.back = null;
     },
     // ピストンが dTheta だけ回り、dV だけ押し出したとき。読みに足す量を返す
     advance(dTheta, dV) {

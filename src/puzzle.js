@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { drawThumbs, shuffle } from './cards.js';
 import { L } from './i18n.js';
 
 // 組み立てパズル: 空の本体から始めて、次に入れる部品を選びながら 8 問で組み立てる。
@@ -110,64 +111,6 @@ function stepsFor(byId) {
     if (s.id !== 'counter' || byId.counter) return s;
     return byId.display ? { ...s, ...ELECTRONIC, id: 'display' } : { ...s, ...BLIND, id: 'sensorBoard' };
   }).map((s) => (s.near === 'counter' && !byId.counter ? { ...s, near: byId.display ? 'display' : 'sensorBoard' } : s));
-}
-
-// ------------------------------------------------------------------ カードの絵
-
-const TW = 132;
-const TH = 84;
-// 部品を 1 つずつ小さな絵にする。場面とは別の描画で、終わったら片付ける
-function drawThumbs(list) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(2);
-  renderer.setSize(TW, TH);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  const scene = new THREE.Scene();
-  const key = new THREE.DirectionalLight(0xffffff, 3);
-  key.position.set(80, 200, 120);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x667788, 3.2), key);
-  const camera = new THREE.OrthographicCamera();
-  camera.position.set(120, 170, 200);
-  camera.lookAt(0, 0, 0);
-  camera.updateMatrixWorld();
-  const hsl = {};
-  // 黒い部品も形が分かるように、暗い色は明るくする
-  const plain = (m) =>
-    new THREE.MeshStandardMaterial({ color: m.color.clone().lerp(new THREE.Color(0xffffff), m.color.getHSL(hsl).l < 0.3 && !m.map ? 0.3 : 0.04), map: m.map, metalness: Math.min(0.3, m.metalness), roughness: 0.5, side: THREE.DoubleSide });
-  const out = new Map();
-  const v = new THREE.Vector3();
-  const at = new THREE.Box3();
-  for (const p of list) {
-    const g = new THREE.Group();
-    const box = new THREE.Box3();
-    p.root.updateMatrixWorld(true);
-    p.root.traverse((o) => {
-      if (!o.isMesh || o.userData.isCap) return;
-      // 継手は左右に離れているので、片方だけを大きく描く
-      if (p.id === 'couplings' && at.setFromObject(o).max.x < 0) return;
-      const m = new THREE.Mesh(o.geometry, Array.isArray(o.material) ? o.material.map(plain) : plain(o.material));
-      m.matrixAutoUpdate = false;
-      m.matrix.copy(o.matrixWorld);
-      g.add(m);
-      const pos = o.geometry.attributes.position;
-      for (let i = 0; i < pos.count; i += 1) box.expandByPoint(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).applyMatrix4(camera.matrixWorldInverse));
-    });
-    scene.add(g);
-    // 絵の枠いっぱいに収める
-    const c = box.getCenter(new THREE.Vector3());
-    const s = box.getSize(new THREE.Vector3());
-    const h = Math.max(s.y, (s.x * TH) / TW) * 0.58;
-    const w = (h * TW) / TH;
-    Object.assign(camera, { left: c.x - w, right: c.x + w, top: c.y + h, bottom: c.y - h, near: -box.max.z - 10, far: -box.min.z + 10 });
-    camera.updateProjectionMatrix();
-    renderer.render(scene, camera);
-    out.set(p.id, renderer.domElement.toDataURL());
-    scene.remove(g);
-    for (const m of g.children) for (const x of [m.material].flat()) x.dispose();
-  }
-  renderer.dispose();
-  renderer.forceContextLoss();
-  return out;
 }
 
 // ------------------------------------------------------------------ パズル
@@ -325,7 +268,7 @@ export function createPuzzle({ model, state, fluid, getParts, getById, setMode, 
     state.step = 0;
     fluid.group.visible = false;
     for (const p of getParts()) setMode(p, p.id === 'housing' ? 'solid' : 'hidden');
-    thumbs = drawThumbs([...st.steps, COUPLING].map((s) => getById()[s.id]));
+    thumbs = drawThumbs([...st.steps, COUPLING].map(({ id }) => ({ id, parts: [getById()[id]] })));
     $('pz-dots').replaceChildren(...st.steps.map(() => document.createElement('i')));
     document.body.classList.add('puzzling');
     root.hidden = false;
@@ -384,13 +327,4 @@ export function createPuzzle({ model, state, fluid, getParts, getById, setMode, 
     // 正解した部品が上から入ってくる間の、持ち上げる割合
     lift: (p) => (st.t < 1 && st.dropping.has(p) ? Math.min(1, DROP / p.explode.length()) * (1 - ease(st.t)) : 0),
   };
-}
-
-function shuffle(list) {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
 }

@@ -352,13 +352,13 @@
 }
 
 /* ---- 組み立てパズル */
-#btn-puzzle {
+:is(#btn-puzzle, #btn-repair) {
   border-color: #1f8a4c;
   background: #1f8a4c;
   color: #fff;
 }
 
-#puzzle {
+:is(#puzzle, #repair) {
   position: fixed;
   left: 50%;
   bottom: 12px;
@@ -371,8 +371,8 @@
   border-radius: 14px;
 }
 
-#puzzle [hidden],
-#puzzle[hidden] {
+:is(#puzzle, #repair) [hidden],
+:is(#puzzle, #repair)[hidden] {
   display: none;
 }
 
@@ -384,7 +384,7 @@
   font-size: 12px;
 }
 
-#pz-close {
+:is(#pz-close, #rp-close) {
   flex: none;
   width: 36px;
   height: 32px;
@@ -414,22 +414,22 @@
   background: #9cc2ff;
 }
 
-#puzzle h3 {
+:is(#puzzle, #repair) h3 {
   margin: 0 0 2px;
   font-size: 16px;
 }
 
-#puzzle p {
+:is(#puzzle, #repair) p {
   margin: 0;
   font-size: 12.5px;
   line-height: 1.55;
 }
 
-#pz-say.miss h3 {
+:is(#pz-say, #rp-say).miss h3 {
   color: #ff9aa8;
 }
 
-#pz-say.right h3 {
+:is(#pz-say, #rp-say).right h3 {
   color: #7fe0a3;
 }
 
@@ -477,26 +477,26 @@
   opacity: 0.4;
 }
 
-#pz-hint:disabled {
+:is(#pz-hint, #rp-hint):disabled {
   opacity: 0.5;
 }
 
-#puzzle .row {
+:is(#puzzle, #repair) .row {
   margin: 9px 0 0;
 }
 
-#puzzle .row button {
+:is(#puzzle, #repair) .row button {
   flex: 1;
   min-height: 40px;
 }
 
-#puzzle .pz-note {
+:is(#puzzle, #repair) .pz-note {
   margin-top: 7px;
   color: var(--muted);
   font-size: 11px;
 }
 
-#puzzle .pz-key:not([hidden]) {
+:is(#puzzle, #repair) .pz-key:not([hidden]) {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 14px;
@@ -510,6 +510,76 @@
   margin-right: 6px;
   border-radius: 3px;
   vertical-align: -1px;
+}
+
+/* ---- 修理モード。形は組み立てパズルと同じ */
+.rp-steps {
+  display: flex;
+  gap: 6px;
+  margin: 5px 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.rp-steps li {
+  flex: 1;
+  padding: 2px 4px;
+  border-radius: 8px;
+  background: var(--line);
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.rp-steps .done {
+  background: #1f8a4c;
+  color: #fff;
+}
+
+.rp-steps .now {
+  background: #9cc2ff;
+  color: #10203a;
+  font-weight: 700;
+}
+
+.rp-bars {
+  display: grid;
+  gap: 3px;
+  margin-top: 7px;
+  font-size: 12px;
+}
+
+.rp-bars div {
+  display: grid;
+  grid-template-columns: 96px 1fr 66px;
+  gap: 8px;
+  align-items: center;
+}
+
+.rp-bars i {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--line);
+}
+
+.rp-bars u {
+  display: block;
+  height: 100%;
+  background: #5fa0ff;
+}
+
+.rp-bars .actual u {
+  background: #f2b134;
+}
+
+.rp-bars .low + b {
+  color: #ff9aa8;
+}
+
+.rp-bars b {
+  text-align: right;
 }
 
 /* ---- 下: 見方の切り替え */
@@ -784,7 +854,9 @@ body.panel-open #tip,
 body.comparing #legend,
 body.comparing #tip,
 body.puzzling :is(#tabs, #bottom, #legend),
+body.puzzling #break-card,
 body.ar-on #btn-puzzle,
+body.ar-on #btn-repair,
 body.riding #tabs,
 body.riding #bottom,
 body.riding #legend,
@@ -838,8 +910,14 @@ body.ar-on #break-card {
   }
 
   #ctx .ctx-break {
-    flex-direction: column;
-    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 12px;
+    max-width: 400px;
+  }
+
+  #ctx .ctx-break .slider input {
+    width: 80px;
   }
 
   #ctx .ctx-break .seg button {
@@ -863,8 +941,10 @@ body.ar-on #break-card {
   }
 
   body.panel-open #ctx .ctx-break {
-    flex-direction: column;
-    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 12px;
+    max-width: 400px;
   }
 
   body.panel-open #ctx .ctx-explode {
@@ -1055,7 +1135,7 @@ body.ar-on #break-card {
     padding: 4px 6px;
   }
 
-  #puzzle {
+  :is(#puzzle, #repair) {
     bottom: calc(8px + env(safe-area-inset-bottom));
     width: auto;
     left: 8px;
@@ -1065,13 +1145,23 @@ body.ar-on #break-card {
   }
 
   #ctx .ctx-break {
-    flex-direction: column;
-    gap: 2px;
+    flex-wrap: wrap;
+    gap: 2px 10px;
   }
 
-  #ctx .ctx-break .seg,
-  #ctx .ctx-break .slider {
+  #ctx .ctx-break .seg {
     width: 100%;
+  }
+
+  #ctx .ctx-break .slider {
+    flex: 3;
+    min-width: 0;
+  }
+
+  #btn-repair {
+    flex: 2;
+    padding: 4px 6px;
+    white-space: nowrap;
   }
 
   #ctx .ctx-break .seg button {
@@ -1261,8 +1351,17 @@ body.ar-on #break-card {
   }
 
   #ctx .ctx-break {
-    flex-direction: row;
+    flex-wrap: nowrap;
     gap: 10px;
+    max-width: none;
+  }
+
+  #ctx .ctx-break .seg {
+    width: auto;
+  }
+
+  #btn-repair {
+    flex: none;
   }
 
   #ctx .ctx-explode {
@@ -1387,9 +1486,37 @@ body.ar-on #break-card {
   }
 }
 
-/* 低い画面では、パズルを左に置く */
+/* 引き出しの左に 1 列で収まらない幅では、2 段にする */
+@media (min-width: 1181px) and (max-width: 1560px) and (min-height: 481px) {
+  body.panel-open #ctx .ctx-break {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 12px;
+    max-width: 440px;
+  }
+}
+
+/* 低い画面では、パズルと修理モードを左に置く */
 @media (min-width: 560px) and (max-height: 480px) {
-  #puzzle {
+  #repair .pz-cards small {
+    display: none;
+  }
+
+  #repair .row button {
+    min-height: 36px;
+    padding-block: 4px;
+  }
+
+  .rp-steps {
+    margin: 2px 0 5px;
+  }
+
+  .rp-bars {
+    gap: 0;
+    margin-top: 4px;
+  }
+
+  :is(#puzzle, #repair) {
     left: 8px;
     right: auto;
     bottom: 8px;
@@ -1400,16 +1527,16 @@ body.ar-on #break-card {
     overflow-y: auto;
   }
 
-  #puzzle h3 {
+  :is(#puzzle, #repair) h3 {
     font-size: 14px;
   }
 
-  #puzzle p {
+  :is(#puzzle, #repair) p {
     font-size: 12px;
     line-height: 1.4;
   }
 
-  #puzzle .pz-note {
+  :is(#puzzle, #repair) .pz-note {
     margin-top: 5px;
     font-size: 10.5px;
   }
@@ -1426,7 +1553,7 @@ body.ar-on #break-card {
     width: 76px;
   }
 
-  #puzzle .row {
+  :is(#puzzle, #repair) .row {
     margin-top: 6px;
   }
 }

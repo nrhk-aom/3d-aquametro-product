@@ -99,6 +99,7 @@
             <button type="button" data-kind="magnet">磁石が外れる</button>
           </div>
           <label class="slider" id="brk-level-box"><span>軽い</span><input type="range" id="brk-level" min="0" max="100" value="70" aria-label="壊れ方の程度" /><span>ひどい</span></label>
+          <button type="button" id="btn-repair">直してみる（3 台）</button>
         </div>
         <div class="ctx-compare">
           <span>名前を押すと、その機種に切り替わります</span>
@@ -170,6 +171,34 @@
         <button type="button" id="pz-again">もう一度</button>
         <button type="button" id="pz-break" class="primary">壊してみる</button>
       </div>
+    </section>
+
+    <section id="repair" aria-label="修理モード" hidden>
+      <div class="pz-head">
+        <span>修理モード</span>
+        <b id="rp-count"></b>
+        <button type="button" id="rp-close" aria-label="修理モードを終わる">×</button>
+      </div>
+      <ol class="rp-steps" id="rp-steps"><li>1 調べる</li><li>2 開けて直す</li><li>3 確かめる</li></ol>
+      <div id="rp-say" aria-live="polite">
+        <h3 id="rp-title"></h3>
+        <p id="rp-text"></p>
+      </div>
+      <div class="rp-bars" id="rp-bars">
+        <div><span>実際に流した量</span><i class="actual"><u id="rp-actual-bar"></u></i><b id="rp-actual"></b></div>
+        <div><span>流量計の読み</span><i id="rp-read-row"><u id="rp-read-bar"></u></i><b id="rp-read"></b></div>
+      </div>
+      <p class="pz-note" id="rp-before" hidden></p>
+      <div class="pz-cards" id="rp-cards"></div>
+      <div class="row" id="rp-help">
+        <button type="button" id="rp-hint">中を透かして見る</button>
+        <button type="button" id="rp-answer">答えを見る</button>
+      </div>
+      <div class="row" id="rp-go" hidden>
+        <button type="button" id="rp-again">もう一度</button>
+        <button type="button" id="rp-next" class="primary"></button>
+      </div>
+      <p class="pz-note" id="rp-note">直し方は、この 3D モデルの形から考えたものです。メーカーの整備手順ではありません。数字は目安です。</p>
     </section>
 
     <div id="ride" hidden>
