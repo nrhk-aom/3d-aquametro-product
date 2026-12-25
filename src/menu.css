@@ -335,6 +335,183 @@
   transform: rotate(-128deg);
 }
 
+.callout.near span {
+  background: #2b6fd6;
+}
+
+.callout.near::before {
+  background: #9cc2ff;
+}
+
+#labels .callout.done span {
+  background: #1f8a4c;
+}
+
+#labels .callout.done::before {
+  background: #7fe0a3;
+}
+
+/* ---- 組み立てパズル */
+#btn-puzzle {
+  border-color: #1f8a4c;
+  background: #1f8a4c;
+  color: #fff;
+}
+
+#puzzle {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 6;
+  width: min(500px, calc(100vw - 24px));
+  padding: 8px 14px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+#puzzle [hidden],
+#puzzle[hidden] {
+  display: none;
+}
+
+.pz-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#pz-close {
+  flex: none;
+  width: 36px;
+  height: 32px;
+  min-height: 0;
+  margin-left: auto;
+  padding: 0;
+}
+
+.pz-dots {
+  display: flex;
+  gap: 4px;
+  margin: 5px 0 8px;
+}
+
+.pz-dots i {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.pz-dots .done {
+  background: #35c26f;
+}
+
+.pz-dots .now {
+  background: #9cc2ff;
+}
+
+#puzzle h3 {
+  margin: 0 0 2px;
+  font-size: 16px;
+}
+
+#puzzle p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+#pz-say.miss h3 {
+  color: #ff9aa8;
+}
+
+#pz-say.right h3 {
+  color: #7fe0a3;
+}
+
+.pz-cards {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.pz-cards button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 6px 4px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+
+.pz-cards img {
+  width: 132px;
+  max-width: 100%;
+  margin-bottom: 3px;
+  border-radius: 8px;
+  background: #46546e;
+}
+
+.pz-cards small {
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.25;
+}
+
+.pz-cards .miss {
+  border-color: #ff6b7f;
+  background: #4a1f2b;
+}
+
+.pz-cards button:disabled:not(.miss) {
+  opacity: 0.4;
+}
+
+#pz-hint:disabled {
+  opacity: 0.5;
+}
+
+#puzzle .row {
+  margin: 9px 0 0;
+}
+
+#puzzle .row button {
+  flex: 1;
+  min-height: 40px;
+}
+
+#puzzle .pz-note {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+#puzzle .pz-key:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 5px;
+}
+
+.pz-key i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
 /* ---- 下: 見方の切り替え */
 #bottom {
   display: contents;
@@ -606,6 +783,8 @@ body.part-selected #tip,
 body.panel-open #tip,
 body.comparing #legend,
 body.comparing #tip,
+body.puzzling :is(#tabs, #bottom, #legend),
+body.ar-on #btn-puzzle,
 body.riding #tabs,
 body.riding #bottom,
 body.riding #legend,
@@ -647,6 +826,17 @@ body.ar-on #break-card {
 
 /* 壊れ方のボタンと程度のつまみが横に並ばないとき */
 @media (min-width: 701px) and (max-width: 1000px) {
+  #ctx .ctx-explode {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    max-width: calc(100vw - 304px);
+  }
+
+  #ctx .ctx-explode .slider {
+    flex: 1 0 100%;
+    justify-content: center;
+  }
+
   #ctx .ctx-break {
     flex-direction: column;
     gap: 4px;
@@ -675,6 +865,18 @@ body.ar-on #break-card {
   body.panel-open #ctx .ctx-break {
     flex-direction: column;
     gap: 4px;
+  }
+
+  body.panel-open #ctx .ctx-explode {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    max-width: calc(100vw - 660px);
+    min-width: 330px;
+  }
+
+  body.panel-open #ctx .ctx-explode .slider {
+    flex: 1 0 100%;
+    justify-content: center;
   }
 }
 
@@ -833,6 +1035,33 @@ body.ar-on #break-card {
   .brk-bars {
     grid-template-columns: 1fr 1fr;
     margin: 5px 0 3px;
+  }
+
+  #ctx .ctx-explode {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+
+  #ctx .ctx-explode .slider {
+    flex: 1 0 100%;
+  }
+
+  #ctx .ctx-explode .slider input {
+    flex: 1;
+  }
+
+  #ctx .ctx-explode button {
+    flex: 1 1 auto;
+    padding: 4px 6px;
+  }
+
+  #puzzle {
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    width: auto;
+    left: 8px;
+    right: 8px;
+    transform: none;
+    padding: 6px 12px 10px;
   }
 
   #ctx .ctx-break {
@@ -1036,6 +1265,26 @@ body.ar-on #break-card {
     gap: 10px;
   }
 
+  #ctx .ctx-explode {
+    flex-wrap: nowrap;
+    gap: 8px;
+    max-width: none;
+    font-size: 12px;
+  }
+
+  #ctx .ctx-explode .slider {
+    flex: 1;
+  }
+
+  #ctx .ctx-explode .slider input {
+    width: 70px;
+    min-width: 0;
+  }
+
+  #ctx .ctx-explode button {
+    padding: 4px 8px;
+  }
+
   #ctx .ctx-break .seg button {
     padding: 4px 7px;
     font-size: 11.5px;
@@ -1135,5 +1384,55 @@ body.ar-on #break-card {
     width: min(340px, 46vw);
     max-height: calc(100vh - 78px);
     overflow-y: auto;
+  }
+}
+
+/* 低い画面では、パズルを左に置く */
+@media (min-width: 560px) and (max-height: 480px) {
+  #puzzle {
+    left: 8px;
+    right: auto;
+    bottom: 8px;
+    transform: none;
+    width: min(420px, 50vw);
+    max-height: calc(100vh - 74px);
+    padding: 2px 12px 7px;
+    overflow-y: auto;
+  }
+
+  #puzzle h3 {
+    font-size: 14px;
+  }
+
+  #puzzle p {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  #puzzle .pz-note {
+    margin-top: 5px;
+    font-size: 10.5px;
+  }
+
+  .pz-dots {
+    margin: 3px 0 5px;
+  }
+
+  .pz-cards button {
+    font-size: 12px;
+  }
+
+  .pz-cards img {
+    width: 76px;
+  }
+
+  #puzzle .row {
+    margin-top: 6px;
+  }
+}
+
+@media (min-width: 560px) and (max-width: 800px) and (max-height: 480px) {
+  .pz-cards small {
+    display: none;
   }
 }
