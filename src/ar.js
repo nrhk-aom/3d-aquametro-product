@@ -9,8 +9,13 @@ import * as THREE from 'three';
 //
 // モデルは mm、WebXR は m で表すので、AR の間はシーン全体を 1/1000 にして置いた場所へ動かす。
 
+// 作りかけの機能。公開中のページには出さず、URL に ?ar-test を付けたときだけ使う（実機で確かめたら外す）
+export const AR_TEST = new URLSearchParams(location.search).has('ar-test');
+
 const MM = 0.001;
 const QL_LABEL = L('机に実物大で置く', 'Place life-size on a table');
+// AR の間も押せる操作。ここを触ったときは、モデルを置いたり動かしたりしない
+const AR_UI = '#panel, #ar-bar, #stepper, #part-info, #readout, #scope-box, #bottom, #break-card, .label, .meter-title, button, input, select, a, label';
 const SCALES = [
   [1, L('実物大', 'Life-size')],
   [2, L('2 倍', '2×')],
@@ -28,16 +33,24 @@ const SCALES = [
  * @param {THREE.Vector3} [o.center] 置く場所に合わせるモデルの中心（mm、床の上の点）
  * @param {HTMLElement[]} [o.tools] WebXR の間、上の帯に足すボタン
  * @param {() => void} [o.onLeave] AR を終えたあとに呼ぶ
+ * @param {() => object} [o.quickLookOptions] iPhone の「机に実物大で置く」で exportUSDZ に渡すもの
  * @param {() => boolean} [o.hideReticle] 置いたあと、置き直す目印（青い輪）を隠すとき true
  */
-export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPlanes = [], center = new THREE.Vector3(), exportNote = '', tools = [], onLeave, hideReticle = () => false }) {
+export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPlanes = [], center = new THREE.Vector3(), exportNote = '', tools = [], onLeave, hideReticle = () => false, quickLookOptions }) {
   renderer.xr.enabled = true;
 
   const ui = buildUI();
+  // 指で回す・拡大できるので、ボタンは「実物大に戻す」だけにする
+  if (AR_TEST) for (const b of [ui.rotate, ...ui.scales.slice(1)]) b.hidden = true;
   ui.xrTools.prepend(...tools);
   const ar = { mode: null, xr: false };
 
   // ------------------------------------------------------------------ 共通
+
+  // 案内の帯の高さ。機種などのタブを、その下に置く（menu.css）
+  new ResizeObserver(() => {
+    if (ui.bar.offsetHeight) document.body.style.setProperty('--ar-bar', `${ui.bar.offsetHeight}px`);
+  }).observe(ui.bar);
 
   let saved = null;
   function enter(mode) {
@@ -89,6 +102,7 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
   let anchorPoint = new THREE.Vector3();
   let yaw = 0;
   let scaleK = 1;
+  let moving = false; // 置く場所を選び直しているとき
   const reticle = new THREE.Mesh(
     new THREE.RingGeometry(0.035, 0.05, 40).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.9 }),
@@ -174,6 +188,8 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
     });
     scene.add(reticle);
     placed = false;
+    moving = false;
+    ui.replace.hidden = true;
     reticle.material.opacity = 0.9;
     scaleK = 1;
     updateScaleButtons();
@@ -189,6 +205,8 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
   }
 
   function onSelect() {
+    // 置いたあとの指の操作は、下の「指で動かす」で受ける
+    if (AR_TEST && placed && !moving) return;
     if (hasHit) anchorPoint.setFromMatrixPosition(reticleWorld);
     else {
       // 面が見つからないときは、目の前 60 cm・少し下に置く
@@ -203,19 +221,92 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
     // こちらを向くように置く
     const cam = renderer.xr.getCamera();
     yaw = Math.atan2(cam.position.x - anchorPoint.x, cam.position.z - anchorPoint.z) - Math.PI / 6;
-    if (!placed) setContentVisible(true);
+    if (!placed || moving) setContentVisible(true);
     placed = true;
+    if (AR_TEST) {
+      moving = false;
+      ui.replace.hidden = false;
+      applyPlacement();
+      say(L('置きました。1 本指で動かす・2 本指でひねって回す・つまんで大きさを変える。', 'Placed. Drag with one finger to move it; twist or pinch with two fingers to turn or resize it.'));
+      return;
+    }
     // 置いたあとは、輪を薄くしてモデルの邪魔をしない（置き直す場所の目印として残す）
     reticle.material.opacity = 0.3;
     applyPlacement();
     say(L('置きました。まわりを歩いて見られます。別の場所をタップすると置き直します。', 'Placed. Walk around to look at it. Tap somewhere else to move it.'));
   }
 
+  // 置いたあと、指で動かす。1 本指: 置いた面の上をすべらせる / 2 本指: ひねって回す・つまんで拡大縮小
+  const fingers = new Map();
+  let grip = null;
+  const ray = new THREE.Raycaster();
+  // 画面の点の先にある、置いた面の上の場所。遠すぎる・上を向いているときは null
+  function onSurface(x, y) {
+    const cam = renderer.xr.getCamera();
+    const eye = cam.cameras[0] ?? cam;
+    const from = new THREE.Vector3().setFromMatrixPosition(eye.matrixWorld);
+    const to = new THREE.Vector3((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2, 0.5).applyMatrix4(eye.projectionMatrixInverse).applyMatrix4(eye.matrixWorld);
+    ray.set(from, to.sub(from).normalize());
+    const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -anchorPoint.y), new THREE.Vector3());
+    return hit && hit.distanceTo(from) < 5 ? hit : null;
+  }
+  // 指の数が変わるたびに、そのときの位置をつかみ直す（モデルが飛ばないように）
+  function regrip() {
+    const [a, b] = [...fingers.values()];
+    if (!a) grip = null;
+    else if (!b) {
+      const p = onSurface(a.x, a.y);
+      grip = p && { offset: anchorPoint.clone().sub(p) };
+    } else grip = { angle: Math.atan2(b.y - a.y, b.x - a.x), dist: Math.max(20, Math.hypot(b.x - a.x, b.y - a.y)), yaw, scaleK };
+  }
+  const isUI = (t) => t instanceof Element && !!t.closest(AR_UI);
+  document.addEventListener('pointerdown', (e) => {
+    if (!AR_TEST || !ar.xr || !placed || moving || isUI(e.target) || fingers.size > 1) return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    regrip();
+  });
+  document.addEventListener('pointermove', (e) => {
+    const f = fingers.get(e.pointerId);
+    if (!f) return;
+    f.x = e.clientX;
+    f.y = e.clientY;
+    if (!grip) return regrip();
+    const [a, b] = [...fingers.values()];
+    if (b) {
+      if (grip.dist == null) return regrip();
+      yaw = grip.yaw - (Math.atan2(b.y - a.y, b.x - a.x) - grip.angle);
+      scaleK = THREE.MathUtils.clamp((grip.scaleK * Math.hypot(b.x - a.x, b.y - a.y)) / grip.dist, 0.3, 10);
+      updateScaleButtons();
+    } else {
+      const p = onSurface(a.x, a.y);
+      if (!p) return;
+      anchorPoint.copy(p).add(grip.offset);
+    }
+    applyPlacement();
+  });
+  for (const type of ['pointerup', 'pointercancel'])
+    document.addEventListener(type, (e) => {
+      if (fingers.delete(e.pointerId)) regrip();
+    });
+  // 別の机や床へ移すとき。もう一度、青い輪で場所を選ぶ
+  ui.replace.addEventListener('click', () => {
+    if (!placed || moving) return;
+    moving = true;
+    fingers.clear();
+    grip = null;
+    ui.replace.hidden = true;
+    setContentVisible(false);
+    say(L('置きたい場所にカメラを向け、青い輪が出たら画面をタップします。', 'Point the camera at the new place. When the blue ring appears, tap the screen.'));
+  });
+
   function endXR() {
     hitSource?.cancel?.();
     hitSource = null;
     session = null;
-    if (!placed) setContentVisible(true);
+    if (!placed || moving) setContentVisible(true);
+    moving = false;
+    fingers.clear();
+    grip = null;
     contentHidden = [];
     reticle.removeFromParent();
     for (const l of lights) {
@@ -238,7 +329,7 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
     const results = xrFrame.getHitTestResults(hitSource);
     const pose = results.length ? results[0].getPose(renderer.xr.getReferenceSpace()) : null;
     hasHit = !!pose;
-    reticle.visible = hasHit && !(placed && hideReticle());
+    reticle.visible = hasHit && !(placed && !moving && (AR_TEST || hideReticle()));
     if (pose) {
       reticleWorld.fromArray(pose.transform.matrix);
       scene.updateMatrixWorld();
@@ -472,7 +563,7 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
     });
     qlButtons.push(q);
   }
-  bindQuickLook(ui.ql, ui.qlLabel, QL_LABEL);
+  bindQuickLook(ui.ql, ui.qlLabel, QL_LABEL, quickLookOptions);
   // 形を変えたら、準備したモデルは捨てる
   const dropReady = (e) => {
     for (const q of qlButtons) if (q.ready && !(e.target instanceof Element && q.btn.contains(e.target))) q.drop();
@@ -508,7 +599,7 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
 
   // 操作パネルを押したときは、AR の「タップして置く」にしない
   document.body.addEventListener('beforexrselect', (e) => {
-    if (e.target instanceof Element && e.target.closest('#panel, #ar-bar, #stepper, #part-info, #readout, #scope-box, .label, .meter-title, button, input, select, a, label'))
+    if (e.target instanceof Element && e.target.closest(AR_UI))
       e.preventDefault();
   });
 
@@ -532,6 +623,7 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
   ar.exportUSDZ = exportUSDZ; // 確認用
   ar.quickLook = quickLook;
   ar.place = onSelect; // 確認用（画面をタップしたのと同じ）
+  Object.defineProperty(ar, 'scale', { get: () => scaleK }); // 確認用
   Object.defineProperty(ar, 'anchor', { get: () => ({ point: anchorPoint.toArray(), yaw }) }); // 確認用
   ar.stop = () => ui.exit.click();
   return ar;
@@ -562,6 +654,7 @@ function buildUI() {
     <p id="ar-msg"></p>
     <div class="row">
       <span id="ar-xr-tools">
+        <button type="button" id="ar-replace" hidden>${L('置き直す', 'Move')}</button>
         <button type="button" id="ar-rotate">${L('↻ 回す', '↻ Rotate')}</button>
         ${SCALES.map(([k, t]) => `<button type="button" class="ar-scale" data-k="${k}">${t}</button>`).join('')}
       </span>
@@ -582,6 +675,7 @@ function buildUI() {
     bar,
     msg: bar.querySelector('#ar-msg'),
     xrTools: bar.querySelector('#ar-xr-tools'),
+    replace: bar.querySelector('#ar-replace'),
     rotate: bar.querySelector('#ar-rotate'),
     scales: [...bar.querySelectorAll('.ar-scale')],
     exit: bar.querySelector('#ar-exit'),
