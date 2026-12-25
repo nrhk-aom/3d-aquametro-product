@@ -73,7 +73,7 @@
 #scope-box {
   position: fixed;
   left: 344px;
-  bottom: 12px;
+  bottom: calc(12px + var(--foot));
   width: 340px;
   padding: 8px 12px 10px;
   background: var(--panel);
@@ -230,7 +230,7 @@ table.cmp tbody th {
     left: 8px;
     right: 8px;
     width: auto;
-    bottom: 60px;
+    bottom: calc(60px + var(--foot));
     padding: 6px 10px;
   }
   #panel.open ~ #scope-box,

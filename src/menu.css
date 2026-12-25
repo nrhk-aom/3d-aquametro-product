@@ -91,7 +91,7 @@
 #panel {
   top: 64px;
   bottom: auto;
-  max-height: calc(100vh - 164px);
+  max-height: calc(100vh - 164px - var(--foot));
   width: 340px;
   pointer-events: auto;
   background: var(--panel);
@@ -361,7 +361,7 @@
 :is(#puzzle, #repair) {
   position: fixed;
   left: 50%;
-  bottom: 12px;
+  bottom: calc(12px + var(--foot));
   transform: translateX(-50%);
   z-index: 6;
   width: min(500px, calc(100vw - 24px));
@@ -590,7 +590,7 @@
 #dock {
   position: fixed;
   left: 50%;
-  bottom: 12px;
+  bottom: calc(12px + var(--foot));
   transform: translateX(-50%);
   z-index: 5;
   display: flex;
@@ -645,7 +645,7 @@
 #ctx {
   position: fixed;
   left: 50%;
-  bottom: 100px;
+  bottom: calc(100px + var(--foot));
   transform: translateX(-50%);
   z-index: 5;
   display: flex;
@@ -718,7 +718,7 @@ body.comparing #ctx .ctx-compare {
 #tip {
   position: fixed;
   left: 50%;
-  bottom: 100px;
+  bottom: calc(100px + var(--foot));
   transform: translateX(-50%);
   z-index: 4;
   width: max-content;
@@ -930,6 +930,16 @@ body.ar-on #break-card {
   }
 }
 
+/* 1 列だと左の流量の欄に重なる幅では、2 段にする */
+@media (min-width: 1001px) and (max-width: 1390px) and (min-height: 481px) {
+  #ctx .ctx-break {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 12px;
+    max-width: 440px;
+  }
+}
+
 /* 引き出しが開いている間は、見方ごとの操作をその左に収める */
 @media (min-width: 701px) and (max-width: 1180px) {
   body.panel-open #ctx {
@@ -1136,7 +1146,7 @@ body.ar-on #break-card {
   }
 
   :is(#puzzle, #repair) {
-    bottom: calc(8px + env(safe-area-inset-bottom));
+    bottom: calc(8px + var(--foot));
     width: auto;
     left: 8px;
     right: 8px;
@@ -1183,7 +1193,7 @@ body.ar-on #break-card {
     position: fixed;
     left: 8px;
     right: 8px;
-    bottom: calc(8px + env(safe-area-inset-bottom));
+    bottom: calc(8px + var(--foot));
     z-index: 5;
     display: flex;
     flex-direction: column;
@@ -1244,7 +1254,7 @@ body.ar-on #break-card {
     top: auto;
     left: 8px;
     right: 8px;
-    bottom: calc(84px + env(safe-area-inset-bottom));
+    bottom: calc(84px + var(--foot));
     width: auto;
     max-height: 46vh;
     padding: 0;
@@ -1271,12 +1281,12 @@ body.ar-on #break-card {
   }
 
   body.stepping #panel {
-    bottom: calc(8px + env(safe-area-inset-bottom));
+    bottom: calc(8px + var(--foot));
   }
 
   #part-info {
     top: auto;
-    bottom: calc(84px + env(safe-area-inset-bottom));
+    bottom: calc(84px + var(--foot));
     left: 8px;
     right: 8px;
     width: auto;
@@ -1401,7 +1411,7 @@ body.ar-on #break-card {
 
   #part-info {
     width: 290px;
-    max-height: calc(100vh - 82px);
+    max-height: calc(100vh - 82px - var(--foot));
     overflow-y: auto;
   }
 
@@ -1410,9 +1420,9 @@ body.ar-on #break-card {
   }
 
   #readout {
-    bottom: 8px;
+    bottom: calc(8px + var(--foot));
     width: min(376px, calc(100vw - 484px));
-    max-height: calc(100vh - 74px);
+    max-height: calc(100vh - 74px - var(--foot));
     overflow-y: auto;
   }
 
@@ -1429,7 +1439,7 @@ body.ar-on #break-card {
   }
 
   #dock {
-    bottom: 8px;
+    bottom: calc(8px + var(--foot));
     gap: 0;
     padding: 4px;
     border-radius: 14px;
@@ -1449,7 +1459,7 @@ body.ar-on #break-card {
 
   #ctx,
   #tip {
-    bottom: 72px;
+    bottom: calc(72px + var(--foot));
   }
 
   #dock span {
@@ -1471,17 +1481,17 @@ body.ar-on #break-card {
   #panel {
     top: 58px;
     right: 8px;
-    max-height: calc(100vh - 66px);
+    max-height: calc(100vh - 66px - var(--foot));
     z-index: 6;
   }
 
   /* 分解の手順の説明は左に置き、右でモデルを見せる（src/steps.js の frameBox と合わせる） */
   #stepper {
     left: 8px;
-    bottom: 8px;
+    bottom: calc(8px + var(--foot));
     transform: none;
     width: min(340px, 46vw);
-    max-height: calc(100vh - 78px);
+    max-height: calc(100vh - 78px - var(--foot));
     overflow-y: auto;
   }
 }
@@ -1519,10 +1529,10 @@ body.ar-on #break-card {
   :is(#puzzle, #repair) {
     left: 8px;
     right: auto;
-    bottom: 8px;
+    bottom: calc(8px + var(--foot));
     transform: none;
     width: min(420px, 50vw);
-    max-height: calc(100vh - 74px);
+    max-height: calc(100vh - 74px - var(--foot));
     padding: 2px 12px 7px;
     overflow-y: auto;
   }
