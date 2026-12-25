@@ -89,6 +89,7 @@
         <div class="ctx-explode">
           <label class="slider">組み立て<input type="range" id="explode" min="0" max="100" value="0" /><span data-en="Exploded">分解</span></label>
           <button type="button" id="btn-steps" class="primary">1 つずつ分解する</button>
+          <button type="button" id="btn-puzzle">組み立てパズル（8 問）</button>
         </div>
         <div class="ctx-break">
           <div class="seg" id="brk-kind" role="group" aria-label="壊れ方">
@@ -145,6 +146,31 @@
       </div>
       <button id="st-ar" type="button" hidden><span></span></button>
     </div>
+
+    <section id="puzzle" aria-label="組み立てパズル" hidden>
+      <div class="pz-head">
+        <span>組み立てパズル</span>
+        <b id="pz-count"></b>
+        <button type="button" id="pz-close" aria-label="パズルを終わる">×</button>
+      </div>
+      <div class="pz-dots" id="pz-dots" aria-hidden="true"></div>
+      <div id="pz-say" aria-live="polite">
+        <h3 id="pz-title"></h3>
+        <p id="pz-text"></p>
+      </div>
+      <p class="pz-key" id="pz-key" hidden><span><i style="background: #2f9bff"></i>入ってきた油</span><span><i style="background: #ff7a2f"></i>押し出される油</span></p>
+      <div class="pz-cards" id="pz-cards"></div>
+      <div class="row" id="pz-help">
+        <button type="button" id="pz-hint">入る場所を光らせる</button>
+        <button type="button" id="pz-answer">答えを見る</button>
+      </div>
+      <p class="pz-note" id="pz-note">順番は、この 3D モデルの分解を逆にしたものです。メーカーの整備手順ではありません。</p>
+      <div class="row" id="pz-go" hidden><button type="button" id="pz-next" class="primary">次の部品へ</button></div>
+      <div class="row" id="pz-end" hidden>
+        <button type="button" id="pz-again">もう一度</button>
+        <button type="button" id="pz-break" class="primary">壊してみる</button>
+      </div>
+    </section>
 
     <div id="ride" hidden>
       <div class="rd-head">

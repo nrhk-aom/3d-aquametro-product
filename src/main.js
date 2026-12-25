@@ -11,6 +11,7 @@ import { setupAR } from './ar.js';
 import { createStepper, createArrow, buildDisassemblyClip, disassemblyOrder } from './steps.js';
 import { createRide } from './ride.js';
 import { createBreaker } from './breaker.js';
+import { createPuzzle } from './puzzle.js';
 import { fitView } from './view-fit.js';
 import { L, locale, localizePage } from './i18n.js';
 import EN from './i18n/index-en.js';
@@ -170,7 +171,7 @@ function closePanel() {
 }
 $('panel-close').addEventListener('click', closePanel);
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && openTab && !stepper.on && !ride.riding) closePanel();
+  if (e.key === 'Escape' && openTab && !stepper.on && !ride.riding && !puzzle.on) closePanel();
 });
 
 // 狭い画面では、流量・速さの操作を 1 行に畳んでおく
@@ -553,7 +554,7 @@ const pointer = new THREE.Vector2();
 let downAt = null;
 renderer.domElement.addEventListener('pointerdown', (e) => (downAt = [e.clientX, e.clientY]));
 renderer.domElement.addEventListener('pointerup', (e) => {
-  if (ride.riding || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+  if (ride.riding || puzzle.on || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
   pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
   const meshes = parts.filter((p) => p.mode === 'solid').flatMap((p) => p.meshes);
@@ -609,6 +610,7 @@ function focusOn(p) {
 // メニューに隠れない場所を測る
 const small = matchMedia('(max-width: 700px), (max-height: 480px)');
 const narrow = matchMedia('(max-width: 700px)');
+const low = matchMedia('(min-width: 560px) and (max-height: 480px)');
 const layout = { dirty: true, free: { l: 0, t: 0, r: innerWidth, b: innerHeight }, x: 0, y: 0 };
 new MutationObserver(() => (layout.dirty = true)).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-mode'] });
 const shift = { x: 0, y: 0 };
@@ -624,6 +626,13 @@ function measureFree() {
   };
   const top = (id) => (free.t = Math.max(free.t, rect(id)?.bottom ?? 0));
   const bottom = (id) => (free.b = Math.min(free.b, rect(id)?.top ?? H));
+  if (puzzle.on) {
+    // 低い画面では左、ほかでは下に出る
+    if (low.matches) free.l = rect('puzzle').right;
+    else bottom('puzzle');
+    if (narrow.matches) top('title');
+    return free;
+  }
   top('tabs');
   bottom('dock');
   bottom('ctx');
@@ -788,6 +797,35 @@ const stepper = createStepper({
 });
 $('btn-steps').addEventListener('click', () => stepper.start());
 
+// 組み立てパズル
+const puzzle = createPuzzle({
+  model,
+  state,
+  fluid,
+  getParts: () => parts,
+  getById: () => byId,
+  setMode,
+  setPlaying,
+  frameView,
+  // 完成したら、外側を透かして油の流れを見せる
+  showInside: () => VIEWS.flow(''),
+  onStart() {
+    stepper.stop();
+    if (comparing) setCompare(false);
+    select(null);
+    setTab(null);
+    setView('');
+    flashUntil = 0;
+    for (const p of parts) if (p.register) p.setHighlight(false);
+    setClip(false);
+    setExplode(0);
+    state.explode = 0;
+  },
+  onStop: () => VIEWS.overview(),
+  onBreak: () => VIEWS.break(),
+});
+$('btn-puzzle').addEventListener('click', () => puzzle.start());
+
 // 油の粒になって中を通る
 const ride = createRide({
   scene,
@@ -857,10 +895,11 @@ function frame(time, xrFrame) {
   state.explode += (state.explodeTarget - state.explode) * Math.min(1, dt * 5);
   if (Math.abs(state.explodeTarget - state.explode) < 1e-4) state.explode = state.explodeTarget;
   stepper.update(dt);
+  puzzle.update(dt);
   let lifted = 0;
   const registerState = breaker.registerState();
   for (const p of parts) {
-    const k = Math.max(state.explode, stepper.lift(p));
+    const k = Math.max(state.explode, stepper.lift(p), puzzle.lift(p));
     if (p.id !== 'couplings') lifted = Math.max(lifted, k);
     p.setExplode(k);
     p.update(p.register ? registerState : state);
@@ -985,4 +1024,4 @@ addEventListener('resize', () => {
 });
 
 // 確認用
-window.__contoil = { layout, setTab, ar, ride, breaker, stepper, stepsExport, stepArrow, camera, controls, setCompare, showChanged, state, get parts() { return byId; }, VIEWS, setClipAxis, setClip, setMode, select, useVariant };
+window.__contoil = { layout, setTab, ar, ride, breaker, puzzle, stepper, stepsExport, stepArrow, camera, controls, setCompare, showChanged, state, get parts() { return byId; }, VIEWS, setClipAxis, setClip, setMode, select, useVariant };
