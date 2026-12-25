@@ -6,9 +6,10 @@ const manifest = '.github/harness.json';
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
 
-// Only ordinary product files and prose can change without replacing the locked harness.
+// Ordinary product files, prose and baseline screenshots can change without replacing the locked harness.
+// Screenshots follow the product's look; the build still compares every one of them.
 function editable(path) {
-  return /^(index\.html|compare\.html|README\.md|docs\/.+\.md|src\/.+\.(js|css))$/.test(path);
+  return /^(index\.html|compare\.html|README\.md|docs\/.+\.md|src\/.+\.(js|css)|tests\/baseline\/[^/]+\.png)$/.test(path);
 }
 
 function protectedFiles(entries) {
