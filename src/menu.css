@@ -158,55 +158,6 @@
   padding: 6px 0;
 }
 
-/* AR のボタンは引き出しの中に置く */
-#ar-slot #ar-btns {
-  position: static;
-  transform: none;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-#ar-slot button[hidden] {
-  display: none;
-}
-
-#ar-slot button {
-  justify-content: center;
-  height: 48px;
-  box-shadow: none;
-}
-
-/* パソコン: スマホで開くための QR コード */
-#ar-qr {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 12px 0 8px;
-}
-
-#ar-qr[hidden] {
-  display: none;
-}
-
-#ar-qr-code {
-  flex: none;
-  width: 148px;
-  height: 148px;
-}
-
-#ar-qr svg {
-  display: block;
-  border-radius: 6px;
-}
-
-#ar-qr p {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
 /* ---- 色の説明 */
 #legend {
   position: fixed;
@@ -882,6 +833,7 @@ body.stepping #legend,
 body.stepping #dock,
 body.stepping #ctx,
 body.stepping #tip,
+body.stepping #tabs [data-tab='ar'],
 body.part-selected #tip,
 body.panel-open #tip,
 body.comparing #legend,
@@ -1307,7 +1259,8 @@ body.ar-on #break-card {
     min-height: 42px;
   }
 
-  body.panel-open :is(#readout, #ctx, #tip, #legend, #break-card),
+  body.panel-open:not(.ar-tab) :is(#readout, #ctx),
+  body.panel-open :is(#tip, #legend, #break-card),
   body.part-selected :is(#readout, #ctx),
   body.stepping.panel-open #stepper {
     display: none;
@@ -1342,6 +1295,24 @@ body.ar-on #break-card {
   body.ar-on #panel {
     top: auto;
     max-height: 40vh;
+  }
+
+  /* AR の案内は上に出す。これから机に置く物と、見方の切り替えを隠さない */
+  body.ar-tab #panel {
+    top: 124px;
+    bottom: auto;
+  }
+
+  body.ar-tab .panel-head {
+    padding: 2px 4px 0 12px;
+  }
+
+  body.ar-tab .panel-head h2 {
+    font-size: 13px;
+  }
+
+  body.ar-tab .panel-body {
+    padding: 0 12px 10px;
   }
 }
 
@@ -1598,6 +1569,25 @@ body.ar-on #break-card {
 
   :is(#puzzle, #repair) .row {
     margin-top: 6px;
+  }
+}
+
+/* 低い画面では、AR の案内を低くして、下の「分解」の操作に重ねない */
+@media (min-width: 701px) and (max-height: 480px) {
+  body.ar-tab .panel-head {
+    padding: 0 4px 0 12px;
+  }
+
+  body.ar-tab .panel-head h2 {
+    font-size: 13px;
+  }
+
+  body.ar-tab .panel-body {
+    padding: 0 12px 10px;
+  }
+
+  body.ar-tab .ctx-explode button {
+    display: none;
   }
 }
 

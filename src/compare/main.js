@@ -7,8 +7,12 @@ import { createImpeller } from './impeller.js';
 import { createCoriolis, DT_PER_KGH } from './coriolis.js';
 import { LIQUIDS, TAU } from './liquids.js';
 import { clipPlane, setClipping } from '../parts/common.js';
+import { G } from '../kinematics.js';
 import { setupAR } from '../ar.js';
-import { L, locale, localizePage } from '../i18n.js';
+import { createARCard } from '../ar-card.js';
+import { saveInputs, loadInputs, saveModes, loadModes } from '../share.js';
+import { buildMeterMotion } from './motion.js';
+import { L, lang, locale, localizePage } from '../i18n.js';
 import EN from '../i18n/compare-en.js';
 
 localizePage(EN);
@@ -52,6 +56,7 @@ sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -600, right: 600, top: 400, bottom: -400, near: 10, far: 1600 });
 scene.add(sun);
 
+let ar = null;
 const FLOOR_Y = -185;
 let grid;
 {
@@ -79,6 +84,7 @@ for (const [id, m] of Object.entries(meters)) {
 }
 
 // つなぎの配管と、流れの向きの矢印
+const line = [];
 {
   const mat = new THREE.MeshStandardMaterial({ color: 0x6f7b8a, roughness: 0.5, metalness: 0.6 });
   const pipe = (x0, x1, r) => {
@@ -87,6 +93,7 @@ for (const [id, m] of Object.entries(meters)) {
     m.position.x = (x0 + x1) / 2;
     m.receiveShadow = true;
     scene.add(m);
+    line.push(m);
   };
   pipe(-520, X.rotary - 82, 11);
   pipe(X.rotary + 82, X.impeller - 82, 12);
@@ -95,6 +102,7 @@ for (const [id, m] of Object.entries(meters)) {
   for (const x of [-470, X.impeller - 120, X.coriolis - 150, 460]) {
     const a = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(x - 20, 26, 0), 40, 0x7fd1ff, 12, 8);
     scene.add(a);
+    line.push(a);
   }
 }
 
@@ -224,6 +232,7 @@ function setFocus(f) {
   buildPartList();
   updateLabels();
   flyTo(f);
+  ar?.settle();
 }
 for (const b of document.querySelectorAll('#focus button')) b.addEventListener('click', () => setFocus(b.dataset.focus));
 for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => flyTo(b.dataset.view));
@@ -405,7 +414,8 @@ const scope = $('scope');
 const sctx = scope.getContext('2d');
 function drawScope() {
   const show = scopeOn && (state.focus === 'coriolis' || (state.focus === 'all' && !isMobile));
-  $('scope-box').hidden = !show;
+  // AR の案内を開いている間は、見えている物を隠さないように出さない
+  $('scope-box').hidden = !show || !$('ar-card').hidden;
   if (!show) return;
   const dpr = Math.min(devicePixelRatio, 2);
   const w = scope.clientWidth;
@@ -505,6 +515,8 @@ function frame(time, xrFrame) {
     for (const m of Object.values(meters)) m.drawDisplay();
   }
   drawScope();
+  if (!$('ar-card').hidden) arCard.update();
+  if (ar.quickLook) ar.refreshLabels();
   // WebXR の間は端末の動きが視点になる
   if (!ar.xr) {
     if (tween.t < 1) {
@@ -520,7 +532,104 @@ function frame(time, xrFrame) {
 }
 
 // カメラの映像に重ねる（AR）。配管の下の床を現実の床・机に合わせる
-const ar = setupAR({ renderer, scene, camera, floorY: FLOOR_Y, hideInAR: [grid], clipPlanes: [clipPlane] });
+// 1 台を選んでいるときは、その 1 台だけを出す（となりの流量計と、つなぎの配管は出さない）
+const chosen = () => (state.focus === 'all' ? Object.values(meters) : [meters[state.focus]]);
+function shown(o) {
+  if (state.focus === 'all') return true;
+  if (line.includes(o)) return false;
+  const m = Object.values(meters).find((x) => x.group === o);
+  return !m || m.id === state.focus;
+}
+// 机に合わせる点。それぞれの流量計の、いちばん下の高さ (mm)
+const BOTTOM = { all: -170, rotary: G.bottomY - G.pipeY, impeller: -54, coriolis: -170 };
+const ORIGIN = Object.fromEntries(Object.keys(BOTTOM).map((id) => [id, new THREE.Vector3(X[id] ?? 0, BOTTOM[id], 0)]));
+const NAMES = { all: L('3 台', 'All three'), rotary: L('回転ピストン式（1 台）', 'Rotary piston (one meter)'), impeller: L('羽根車式（1 台）', 'Impeller (one meter)'), coriolis: L('コリオリ式（1 台）', 'Coriolis (one meter)') };
+const closed = () => chosen().every((m) => m.parts.every((p) => !p.shell || p.mode === 'solid'));
+// 置いたあとに動くか。断面は、動く物を切れないので止める
+const inMotion = () => state.playing && state.flow > 0 && !closed();
+const stillInQuickLook = () => $('chk-clip').checked || !inMotion();
+ar = setupAR({
+  renderer,
+  scene,
+  camera,
+  origin: () => ORIGIN[state.focus],
+  hideInAR: [grid],
+  clipPlanes: [clipPlane],
+  onShow() {
+    for (const o of [...line, ...Object.values(meters).map((m) => m.group)]) o.visible = shown(o);
+  },
+  onLeave() {
+    for (const o of [...line, ...Object.values(meters).map((m) => m.group)]) o.visible = true;
+  },
+  placeLabel: () => ($('chk-clip').checked ? L('この断面を机に置く（静止）', 'Place this section (still)') : undefined),
+  quickLookOptions() {
+    if (stillInQuickLook()) return { still: true, only: shown };
+    let motion;
+    return {
+      only: shown,
+      prepare() {
+        motion = buildMeterMotion(chosen(), state.flow);
+        return { animations: [motion.clip] };
+      },
+      restore: () => motion.restore(),
+    };
+  },
+});
+
+function describeView() {
+  const clip = $('chk-clip').checked;
+  const moves = ar.quickLook ? !stillInQuickLook() : inMotion();
+  const notes = [];
+  if (!state.playing) notes.push(L('再生を止めているので、この形のまま出ます。', 'Playback is paused, so it stays like this.'));
+  else if (!state.flow) notes.push(L('流れを止めているので、この形のまま出ます。', 'The flow is stopped, so it stays like this.'));
+  if (clip) {
+    notes.push(L('切った形です。', 'Cut open.'));
+    if (inMotion()) notes.push(ar.quickLook ? L('AR では動きが止まります。', 'It does not move in AR.') : ar.xrSupported ? '' : L('iPhone では動きが止まります。', 'It does not move on an iPhone.'));
+  }
+  notes.push(state.focus === 'all' ? L('幅は約 1 m です。床か大きな机に置いてください。', 'About 1 m wide. Use the floor or a large table.') : L('つながっている灰色の管は出ません。', 'The grey pipes on both sides are left out.'));
+  return { name: NAMES[state.focus], moves, note: notes.filter(Boolean).join(lang === 'en' ? ' ' : '') };
+}
+// 今の見え方を、スマホで開く URL にする（QR コード）
+const SHARED_INPUTS = ['flow', 'liquid', 'speed', 'slow', 'amp', 'twist', 'chk-twist-only', 'chk-arrows', 'chk-twist-line', 'chk-particles', 'clip-pos', 'chk-clip'];
+const ALL_PARTS = Object.values(meters).flatMap((m) => m.parts);
+function viewLink(short = false) {
+  const q = new URLSearchParams({ lang, ar: '' });
+  saveInputs(q, SHARED_INPUTS);
+  if (state.rho != null) q.set('rho', state.rho);
+  if ($('chk-clip').checked && clipAxis !== 'z') q.set('axis', clipAxis);
+  const modes = short ? '' : saveModes(ALL_PARTS, (p) => p.defaultMode ?? 'solid');
+  if (modes) q.set('m', modes);
+  if (!state.playing) q.set('stop', '1');
+  const url = new URL(location.href);
+  url.search = q;
+  url.hash = state.focus === 'all' ? '' : state.focus;
+  return url.href;
+}
+function openLink(q) {
+  if (q.has('axis')) document.querySelector(`#clip-axis [data-axis="${CSS.escape(q.get('axis'))}"]`)?.click();
+  loadInputs(q, [...SHARED_INPUTS, 'rho']);
+  loadModes(q.get('m'), ALL_PARTS, setPartMode);
+  if (q.get('stop') === '1' && state.playing) btnPlay.click();
+}
+
+const arCard = createARCard({ root: $('ar-card-body'), ar, describe: describeView, link: viewLink });
+function setARCard(on) {
+  $('ar-card').hidden = !on;
+  $('ar-open').classList.toggle('on', on);
+  $('ar-open').setAttribute('aria-expanded', String(on));
+  if (on) {
+    if (isMobile) $('panel').classList.remove('open');
+    arCard.update();
+  }
+}
+$('ar-open').addEventListener('click', () => setARCard($('ar-card').hidden));
+$('ar-card-close').addEventListener('click', () => {
+  setARCard(false);
+  $('ar-open').focus({ preventScroll: true });
+});
+$('ar-btn').addEventListener('click', () => setARCard(false));
+// 狭い画面では、メニューと AR の案内が重なるので、片方だけを開く
+$('panel-toggle').addEventListener('click', () => isMobile && setARCard(false));
 
 const start = decodeURIComponent(location.hash.slice(1));
 camera.position.set(...VIEWS.all[0]);
@@ -528,6 +637,13 @@ controls.target.set(...VIEWS.all[1]);
 setFlow(300);
 setFocus(METHODS[start] ? start : 'all');
 tween.t = start && METHODS[start] ? 0 : 1;
+{
+  const q = new URLSearchParams(location.search);
+  if (q.has('ar')) {
+    openLink(q);
+    setARCard(true);
+  }
+}
 renderer.setAnimationLoop(frame);
 
 addEventListener('resize', () => {

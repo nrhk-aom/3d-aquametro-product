@@ -1,7 +1,6 @@
 // index.html の英語（キーは日本語の文字。src/i18n.js の localizePage を参照）
 // 用語は Aquametro の英語の資料（CONTOIL VZ. DN 15–50 データシート VD 4-300 e など）に合わせる
 export default {
-  'スマホのカメラで読み取ると、同じ機種を机に置いて見られます。': 'Scan with your phone’s camera to place the same model on your table.',
   '3D はイメージです。実物とは形や動きが異なります': 'Illustration only. Shape and motion differ from the real product.',
   'CONTOIL 流量計 3D': 'CONTOIL Flow Meter 3D',
   'Aquametro の油用流量計 CONTOIL（回転ピストン式）を3Dで分解・断面表示し、中を流れる油とピストンの動きから流量を測るしくみを見られます。':
@@ -88,7 +87,6 @@ export default {
   '流れを見せる粒': 'Flow dots',
   '部品ごとに「表示・透かす・隠す」を選べます。名前を押すと、その部品が見えるように外側を透かして説明を出します。配管につなぐ継手は、はじめは隠してあります。': 'Set each part to Show, Ghost (see-through) or Hide. Click a name to see through the outer parts and read about that part. The pipe couplings are hidden at first.',
   'すべて透かす': 'Ghost all',
-  'スマホやタブレットのカメラを使って、目の前に流量計があるように見られます。対応する端末では、机や床に実物大で置けます。それ以外の端末やパソコンでは、カメラの映像に重ねて表示します。': 'Use the camera of your phone or tablet to see the flow meter as if it were in front of you. Supported devices can place it life-size on a table or the floor. Other devices and computers show it over the camera image.',
   '実際に流れた量': 'Actual volume',
   '流量計の読み': 'Meter reading',
   '数字は目安です。動きは大げさに描いています。': 'Example figures; the effect is exaggerated.',
