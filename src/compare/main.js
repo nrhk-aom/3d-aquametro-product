@@ -561,7 +561,6 @@ ar = setupAR({
   onLeave() {
     for (const o of [...line, ...Object.values(meters).map((m) => m.group)]) o.visible = true;
   },
-  placeLabel: () => ($('chk-clip').checked ? L('この断面を机に置く（静止）', 'Place this section (still)') : undefined),
   quickLookOptions() {
     if (stillInQuickLook()) return { still: true, only: shown };
     let motion;
@@ -587,6 +586,7 @@ function describeView() {
     if (inMotion()) notes.push(ar.quickLook ? L('AR では動きが止まります。', 'It does not move in AR.') : ar.xrSupported ? '' : L('iPhone では動きが止まります。', 'It does not move on an iPhone.'));
   }
   notes.push(state.focus === 'all' ? L('幅は約 1 m です。床か大きな机に置いてください。', 'About 1 m wide. Use the floor or a large table.') : L('つながっている灰色の管は出ません。', 'The grey pipes on both sides are left out.'));
+  if (ar.quickLook && state.focus === 'all') notes.push(L('名前の札は AR には出ません。', 'The name labels are not shown in AR.'));
   return { name: NAMES[state.focus], moves, note: notes.filter(Boolean).join(lang === 'en' ? ' ' : '') };
 }
 // 今の見え方を、スマホで開く URL にする（QR コード）

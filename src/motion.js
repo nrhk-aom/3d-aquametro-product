@@ -103,7 +103,7 @@ export function buildMotion({ parts, fluid, state, oil = true, registerStopped =
   if (oil && leak && fluid.show.particles) {
     // 画面ではいつも手前に描いているが、AR ではピストンの陰に隠れるので、上の面の少し上に出す
     const y = G.H + 1.6;
-    const geo = new THREE.SphereGeometry(0.95, 10, 8);
+    const geo = new THREE.SphereGeometry(1.5, 10, 8);
     const mat = new THREE.MeshStandardMaterial({ color: leak.color, emissive: leak.color, emissiveIntensity: 0.5, roughness: 0.5 });
     const rate = Math.round(leak.rate * cycles * TAU) / (cycles * TAU); // 継ぎ目が合う速さにする
     const v = new THREE.Vector3();
@@ -115,7 +115,7 @@ export function buildMotion({ parts, fluid, state, oil = true, registerStopped =
       for (let i = 0; i <= n; i++) {
         size.push(...Array(3).fill(Math.max(OFF, leak.at(k, theta(i % n), rate, v))));
         // 一回りして後ろへ戻るときは、消えてから動かす
-        if (i && Math.hypot(v.x - path.at(-3), v.z - path.at(-1)) > 6) size.fill(OFF, i * 3 - 3);
+        if (i && leak.lap(k, theta(i), rate) !== leak.lap(k, theta(i - 1), rate)) size.fill(OFF, i * 3 - 3);
         path.push(v.x, y, v.z);
       }
       tracks.push(new THREE.VectorKeyframeTrack(`${drop.uuid}.position`, times, path));

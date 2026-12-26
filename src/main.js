@@ -1040,8 +1040,10 @@ const ar = setupAR({
   clipPlanes: [clipPlane],
   tools: [xrSteps],
   onLeave: () => stepper.refresh(),
-  placeLabel: () => (chkClip.checked ? L('この断面を机に置く（静止）', 'Place this section (still)') : undefined),
-  quickLookOptions: asShown,
+  quickLookOptions() {
+    finishExplode();
+    return asShown();
+  },
 });
 // AR が始まったら、机の上のモデルが見えるように引き出しを閉じる
 $('ar-btn').addEventListener('click', () => setTab(null));
@@ -1055,6 +1057,13 @@ function motionKind() {
   return byId.counter?.mode === 'solid' ? 'counter' : null;
 }
 // 今見えている物を、そのまま書き出す
+// 見方を切り替えた直後に押しても、途中の形ではなく、動き終わった形を置く
+function finishExplode() {
+  if (comparing || state.explode === state.explodeTarget) return;
+  state.explode = state.explodeTarget;
+  for (const p of parts) p.setExplode(state.explode);
+  fluid.update(state.theta, byId.chamber.root.position, state.explode);
+}
 function asShown() {
   const kind = motionKind();
   if (!kind) return { still: chkClip.checked || animated(parts) };
@@ -1130,6 +1139,7 @@ function describeView() {
   else if (breaker.slipping() && moves) notes.push(L('下の磁石は回り、上の磁石と数字は止まったままです。', 'The lower magnet turns; the upper magnet and the reading stand still.'));
   else if (moves) notes.push(kind === 'inside' ? L('中の部品と油が動きます。', 'The parts and the oil inside move.') : kind === 'counter' ? L('文字盤の針と数字が動きます。', 'The pointer and numbers on the dial move.') : L('表示の数字が変わります。', 'The numbers on the display change.'));
   else if (state.playing && !animated(parts)) notes.push(L('外から見た姿です。', 'The outside of the meter.'));
+  if (view === 'break' && ar.quickLook && breaker.kind !== 'none') notes.push(L('赤い札は AR には出ません。', 'The red labels are not shown in AR.'));
   return { name, moves, note: notes.filter(Boolean).join(lang === 'en' ? ' ' : ''), inside: !animated(parts) && !clip && !apart };
 }
 

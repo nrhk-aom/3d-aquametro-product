@@ -46,6 +46,9 @@ export function createBreaker({ model, state, fluid, onPick }) {
   const block = () => (st.on && st.kind === 'clog' ? lerp(...BLOCK, st.level) : 0);
   const slipping = () => st.on && st.kind === 'magnet';
 
+  // 止めている間に「回っている」と書かない
+  const turning = () => (state.playing ? L('下の磁石：回っている', 'Lower magnet: turning') : L('下の磁石：回る側', 'Lower magnet: turns'));
+
   // ---------------------------------------------------------------- 立体。はじめて使うときに作る
   let art = null;
   function build() {
@@ -94,7 +97,7 @@ export function createBreaker({ model, state, fluid, onPick }) {
     const calls = {
       wear: [call(L('すき間から漏れる', 'Leaks through the gap'), 'right')],
       clog: [call(L('ごみがたまる', 'Dirt builds up'), 'right')],
-      magnet: [call(L('上の磁石：止まっている', 'Upper magnet: stopped'), 'left'), call(L('下の磁石：回っている', 'Lower magnet: turning'), 'right')],
+      magnet: [call(L('上の磁石：止まっている', 'Upper magnet: stopped'), 'left'), call(turning(), 'right')],
       none: [],
     };
     calls.clog[0].position.set(-50, G.pipeY + 7, 0);
@@ -217,7 +220,7 @@ export function createBreaker({ model, state, fluid, onPick }) {
     slipping,
     // 書き出し用（motion.js）: 漏れている油。漏れていなければ null
     leaking: () =>
-      st.on && st.kind === 'wear' ? { count: dropCount(), color: 0xff3b5c, rate: DROP_RATE, at: (i, th, rate, out) => dropAt(art.seeds[i], i, th, rate, out) } : null,
+      st.on && st.kind === 'wear' ? { count: dropCount(), color: 0xff3b5c, rate: DROP_RATE, at: (i, th, rate, out) => dropAt(art.seeds[i], i, th, rate, out), lap: (i, th, rate) => Math.floor(art.seeds[i][0] + th * rate) } : null,
     // 具合の悪い流量計を実際に通る流量と、ピストンを回す流量（どちらも L/h）
     flow: () => state.flow * (1 - block()),
     pistonFlow: () => state.flow * (1 - block()) * (1 - leak()),
@@ -262,6 +265,8 @@ export function createBreaker({ model, state, fluid, onPick }) {
         art.drops.visible = fluid.show.particles;
         moveDrops();
       }
+      const label = art.calls.magnet[1].element.firstChild;
+      if (label.textContent !== turning()) label.textContent = turning();
       numbers();
     },
   };

@@ -27,10 +27,9 @@ const AR_UI = '#panel, #ar-card, #ar-bar, #stepper, #part-info, #readout, #scope
  * @param {HTMLElement[]} [o.tools] WebXR の間、上の帯に足すボタン
  * @param {() => void} [o.onLeave] AR を終えたあとに呼ぶ
  * @param {() => void} [o.onShow] WebXR で、モデルを出したあとに呼ぶ（隠すものを選び直す）
- * @param {() => string | undefined} [o.placeLabel] iPhone の置くボタンの文字（いつもと違うときだけ）
  * @param {() => object} [o.quickLookOptions] iPhone の置くボタンで exportUSDZ に渡すもの
  */
-export function setupAR({ renderer, scene, camera, origin, hideInAR = [], clipPlanes = [], tools = [], onLeave, onShow, placeLabel = () => undefined, quickLookOptions }) {
+export function setupAR({ renderer, scene, camera, origin, hideInAR = [], clipPlanes = [], tools = [], onLeave, onShow, quickLookOptions }) {
   renderer.xr.enabled = true;
 
   const ui = buildUI();
@@ -562,7 +561,7 @@ export function setupAR({ renderer, scene, camera, origin, hideInAR = [], clipPl
     });
     qlButtons.push(q);
   }
-  bindQuickLook(ui.ql, ui.qlLabel, () => placeLabel() ?? PLACE_LABEL, quickLookOptions);
+  bindQuickLook(ui.ql, ui.qlLabel, () => PLACE_LABEL, quickLookOptions);
   ar.refreshLabels = () => {
     for (const q of qlButtons) q.refresh();
   };
