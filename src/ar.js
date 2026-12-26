@@ -448,6 +448,7 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
     const skip = new Set(hideInAR);
     const roots = scene.children.filter((o) => !o.isLight && !skip.has(o) && !o.userData.noExport && !(o.isMesh && o.material?.isShadowMaterial) && o.visible);
     // 書き出すあいだだけ、切り口用の面・流れの粒を隠し、両面の部品に裏の面を足す
+    // （半透明の物は、裏の面と重なる順が入れ替わってちらつくので足さない）
     const restore = [];
     const added = [];
     for (const r of roots)
@@ -457,7 +458,7 @@ export function setupAR({ renderer, scene, camera, floorY, hideInAR = [], clipPl
           restore.push(o);
           return;
         }
-        if (o.isMesh && !Array.isArray(o.material) && o.material.side === THREE.DoubleSide && !o.userData.isBack) {
+        if (o.isMesh && !Array.isArray(o.material) && o.material.side === THREE.DoubleSide && !o.userData.isBack && !(AR_TEST && o.material.transparent)) {
           const b = new THREE.Mesh(backFaces(o.geometry), o.material);
           b.userData.isBack = true;
           added.push([o, b]);
