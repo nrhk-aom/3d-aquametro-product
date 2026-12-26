@@ -60,6 +60,8 @@ export function createRotary() {
     q: { rps: 0, e: 0, read: 0 },
     parts: partList,
     byId,
+    fluid,
+    state,
     update(dt, s) {
       const { flow, liquid, playing, speed } = s;
       const err = rotaryError(flow, liquid.nu);

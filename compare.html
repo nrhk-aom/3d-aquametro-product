@@ -47,6 +47,16 @@
       <p class="small muted">流れがないと 2 本の波は重なります。流れると入口側が先、出口側が後になり、そのずれ（時間差）が質量流量に比例します。画面のずれは誇張しています。</p>
     </div>
 
+    <!-- AR の案内。中身は src/ar-card.js -->
+    <button type="button" id="ar-open" aria-expanded="false" aria-controls="ar-card" aria-label="AR（カメラに映った机に置く）">AR</button>
+    <section id="ar-card" aria-labelledby="ar-card-title" hidden>
+      <div class="ar-head">
+        <h2 id="ar-card-title">AR：カメラに映った机に、実物大で置く</h2>
+        <button type="button" id="ar-card-close" aria-label="閉じる">×</button>
+      </div>
+      <div id="ar-card-body"></div>
+    </section>
+
     <div id="part-info" hidden>
       <button id="part-info-close" aria-label="閉じる">×</button>
       <h3 id="pi-name"></h3>

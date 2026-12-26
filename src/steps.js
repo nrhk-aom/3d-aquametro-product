@@ -82,7 +82,8 @@ function topOf(p) {
 
 // ------------------------------------------------------------------ iPhone（Quick Look）用の通しのアニメーション
 //
-// 上の部品から順に、1 つずつ分解の位置まで持ち上げる。最後に全部を組み立て直して、くり返す。
+// 上の部品から順に、1 つずつ分解の位置まで持ち上げる。最後に、はじめの形まで組み立て直して、くり返す。
+// 途中の手順から始めるときは、残りの部品だけを渡し、今持ち上げている量を from で決める。
 // Quick Look はページから操作できないので、「次へ」の代わりに一定の間隔で進む。
 
 const HOLD = 0.6; // 矢印で示してから持ち上げはじめるまで（秒）
@@ -93,7 +94,7 @@ const REASSEMBLE = 2.0;
 const LOOP_HOLD = 1.2;
 const SAMPLES = 8;
 
-export function buildDisassemblyClip(order, arrow) {
+export function buildDisassemblyClip(order, arrow, from = () => 0) {
   const per = HOLD + MOVE + GAP;
   const tDone = order.length * per;
   const tBack = tDone + END_HOLD;
@@ -110,27 +111,29 @@ export function buildDisassemblyClip(order, arrow) {
   let first = null;
   order.forEach((p, i) => {
     const t0 = i * per;
-    const times = [0];
-    const values = [0, 0, 0];
+    const k0 = from(p);
+    const times = [];
+    const values = [];
     const key = (t, k) => {
       times.push(t);
       values.push(p.explode.x * k, p.explode.y * k, p.explode.z * k);
     };
-    const top = topOf(p).add(off);
+    const top = topOf(p).add(off).addScaledVector(p.explode, k0);
     first ??= top;
+    key(0, k0);
     if (i > 0) pushArrow(t0 - eps, arrowV.length ? new THREE.Vector3(...arrowV.slice(-3)) : top);
     pushArrow(t0, top);
-    key(t0 + HOLD, 0);
+    key(t0 + HOLD, k0);
     pushArrow(t0 + HOLD, top);
     for (let s = 1; s <= SAMPLES; s++) {
-      const k = ease(s / SAMPLES);
+      const k = THREE.MathUtils.lerp(k0, 1, ease(s / SAMPLES));
       const t = t0 + HOLD + (MOVE * s) / SAMPLES;
       key(t, k);
-      pushArrow(t, top.clone().addScaledVector(p.explode, k));
+      pushArrow(t, top.clone().addScaledVector(p.explode, k - k0));
     }
     key(tBack, 1);
-    for (let s = 1; s <= SAMPLES; s++) key(tBack + (REASSEMBLE * s) / SAMPLES, 1 - ease(s / SAMPLES));
-    key(duration, 0);
+    for (let s = 1; s <= SAMPLES; s++) key(tBack + (REASSEMBLE * s) / SAMPLES, THREE.MathUtils.lerp(1, k0, ease(s / SAMPLES)));
+    key(duration, k0);
     tracks.push(new THREE.VectorKeyframeTrack(`${p.root.uuid}.position`, times, values));
   });
   if (arrow && order.length) {
@@ -378,6 +381,8 @@ export function createStepper({ camera, getParts, getVariant, setMode, baseMode,
     update,
     refresh: () => st.on && render(),
     lift,
+    // この部品が、今の手順で持ち上がっている量（動いている途中なら、着いた先）
+    targetOf: (p) => ease(p.liftTarget ?? 0),
     get on() {
       return st.on;
     },

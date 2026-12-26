@@ -171,6 +171,7 @@
         <button id="st-next" class="primary">次へ →</button>
       </div>
       <button id="st-ar" type="button" hidden><span></span></button>
+      <p id="st-ar-note" hidden></p>
     </div>
 
     <section id="puzzle" aria-label="組み立てパズル" hidden>
@@ -300,14 +301,8 @@
         </footer>
         </div>
 
-        <div data-pane="ar" hidden>
-          <p class="hint">スマホやタブレットのカメラを使って、目の前に流量計があるように見られます。対応する端末では、机や床に実物大で置けます。それ以外の端末やパソコンでは、カメラの映像に重ねて表示します。</p>
-          <div id="ar-slot"></div>
-          <div id="ar-qr" hidden>
-            <div id="ar-qr-code"></div>
-            <p>スマホのカメラで読み取ると、同じ機種を机に置いて見られます。</p>
-          </div>
-        </div>
+        <!-- 中身は src/ar-card.js -->
+        <div data-pane="ar" hidden></div>
       </div>
     </aside>
 

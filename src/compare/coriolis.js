@@ -393,6 +393,8 @@ export function createCoriolis() {
     q: { f: 95, rho: 998, qm: 0, dt: 0, qv: 0 },
     parts: ps.list,
     byId: ps.byId,
+    // 書き出し用（motion.js）: 振れる管、管と一緒に動く物、粒の通り道、力の矢印、ねじれを見る線
+    rig: { disp, tubes, riders, flowPaths, bead: { geometry: pGeo, color: 0xfff1c2 }, arrows, tubeZ: TUBE_Z, legX: X_LEG, pickY: PICK_Y, rings: 260 },
     setLiquidColor(c) {
       fluidMat.color.setHex(c);
     },

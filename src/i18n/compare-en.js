@@ -25,6 +25,8 @@ export default {
   '流れがないと 2 本の波は重なります。流れると入口側が先、出口側が後になり、そのずれ（時間差）が質量流量に比例します。画面のずれは誇張しています。':
     'With no flow the two waves overlap. With flow the inlet side leads and the outlet side lags; this time difference is proportional to the mass flow. The shift on screen is exaggerated.',
   閉じる: 'Close',
+  'AR（カメラに映った机に置く）': 'AR (place on your desk through the camera)',
+  'AR：カメラに映った机に、実物大で置く': 'AR: life-size, through your camera',
   'この部品の形と位置は、資料に図や説明がないため推定で描いています。':
     'The shape and position of this part are estimated, because the published documents have no drawing or description of it.',
   メニューを開閉: 'Open or close the menu',

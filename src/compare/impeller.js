@@ -292,6 +292,9 @@ export function createImpeller() {
     q: { e: 0, stopped: false, rps: 0, read: 0, total: 0 },
     parts: ps.list,
     byId: ps.byId,
+    // 書き出し用（motion.js）: 回る物と、粒の通り道
+    spin: [wheel, magnet],
+    beads: { geometry: inst.geometry, color: 0xfff1c2, list: P, at: (o, p, swirl, v) => particlePos({ ...o, p }, swirl, v) },
     update(dt, s) {
       const { flow, liquid, playing, speed } = s;
       const err = impellerError(flow, liquid.nu);

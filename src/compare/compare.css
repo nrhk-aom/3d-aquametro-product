@@ -109,6 +109,71 @@
   font-weight: 600;
 }
 
+/* AR のボタンと案内 */
+#ar-open {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 5;
+  min-width: 88px;
+  height: 40px;
+  transform: translateX(-50%);
+  border-radius: 12px;
+  background: var(--panel);
+  font-size: 14px;
+}
+
+#ar-open:hover {
+  background: #22324d;
+}
+
+#ar-open.on {
+  background: var(--accent);
+}
+
+#ar-card {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  z-index: 6;
+  width: 340px;
+  transform: translateX(-50%);
+  padding: 4px 4px 12px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+#ar-card-body {
+  padding-right: 10px;
+}
+
+.ar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ar-head h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+
+#ar-card-close {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 18px;
+}
+
+body.ar-on :is(#ar-open, #ar-card) {
+  display: none;
+}
+
 .focus .wide {
   grid-column: 1 / -1;
 }
@@ -225,6 +290,21 @@ table.cmp tbody th {
   #readout [data-for] {
     display: none;
   }
+  #ar-open {
+    top: auto;
+    bottom: calc(8px + var(--foot));
+    left: 8px;
+    height: 44px;
+    transform: none;
+  }
+  #ar-card {
+    top: auto;
+    bottom: calc(60px + var(--foot));
+    left: 8px;
+    right: 8px;
+    width: auto;
+    transform: none;
+  }
   #scope-box {
     top: auto;
     left: 8px;
@@ -247,6 +327,20 @@ table.cmp tbody th {
     font-size: 12px;
   }
   .meter-title span {
+    display: none;
+  }
+}
+
+/* スマホの横（低い画面）では、AR の案内を左に出し、その間は測定値を隠す */
+@media (min-width: 701px) and (max-height: 480px) {
+  #ar-card {
+    top: auto;
+    bottom: calc(8px + var(--foot));
+    left: 12px;
+    transform: none;
+  }
+
+  body:has(#ar-card:not([hidden])) #readout {
     display: none;
   }
 }

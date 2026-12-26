@@ -8,10 +8,11 @@ import { clipPlane, clipState, setClipping } from './parts/common.js';
 import { createFluid } from './fluid.js';
 import { CYCLE_VOLUME_L, TAU, G } from './kinematics.js';
 import { setupAR } from './ar.js';
-import { animated, buildMotion } from './motion.js';
-import { qrSvg } from './qr.js';
+import { animated, buildCounterClip, buildMotion } from './motion.js';
+import { createARCard } from './ar-card.js';
+import { saveInputs, loadInputs, saveModes, loadModes } from './share.js';
 import { createTour } from './tour.js';
-import { createStepper, createArrow, buildDisassemblyClip, disassemblyOrder } from './steps.js';
+import { createStepper, createArrow, buildDisassemblyClip } from './steps.js';
 import { createRide } from './ride.js';
 import { createBreaker } from './breaker.js';
 import { createPuzzle } from './puzzle.js';
@@ -150,13 +151,14 @@ const TAB_TITLES = {
   model: L('機種', 'Model'),
   parts: L('部品の表示', 'Parts'),
   howto: L('流量を測るしくみ', 'How it measures flow'),
-  ar: L('AR（カメラに重ねて見る）', 'AR (view through your camera)'),
+  ar: L('AR：カメラに映った机に、実物大で置く', 'AR: life-size, through your camera'),
 };
 let openTab = null;
 function setTab(tab) {
   openTab = tab;
   $('panel').classList.toggle('open', !!tab);
   document.body.classList.toggle('panel-open', !!tab);
+  document.body.classList.toggle('ar-tab', tab === 'ar');
   for (const b of document.querySelectorAll('#tabs button')) {
     b.classList.toggle('on', b.dataset.tab === tab);
     b.setAttribute('aria-expanded', String(b.dataset.tab === tab));
@@ -166,6 +168,7 @@ function setTab(tab) {
   for (const el of document.querySelectorAll('[data-pane]')) el.hidden = el.dataset.pane !== tab;
   document.querySelector('.panel-body').scrollTop = 0;
   setReadoutOpen(false);
+  layout.dirty = true;
 }
 for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => setTab(openTab === b.dataset.tab ? null : b.dataset.tab));
 function closePanel() {
@@ -466,6 +469,7 @@ function setCompare(on) {
     useVariant(variant.id);
     VIEWS.overview();
   }
+  ar.settle();
 }
 
 function useVariant(id) {
@@ -661,7 +665,10 @@ function measureFree() {
   if (narrow.matches) {
     top('legend');
     top('break-card');
-    for (const id of ['readout', 'panel', 'part-info']) bottom(id);
+    // AR の案内は上に出す。見えている物を隠さないため
+    if (openTab === 'ar') top('panel');
+    else bottom('panel');
+    for (const id of ['readout', 'part-info']) bottom(id);
   } else {
     free.r = Math.min(free.r, rect('panel')?.left ?? W);
     if (small.matches) free.l = Math.max(free.l, rect('legend')?.right ?? 0);
@@ -705,6 +712,10 @@ function updateLayout(dt) {
   else camera.clearViewOffset();
 }
 
+// 透かす: 外側だけを透かす
+const FLOW_GHOST = new Set(['housing', 'chamber', 'cover', 'topLid', 'registerCase', 'bigGasket', 'smallGasket', 'lidScrews', 'coverScrews']);
+const flowMode = (p) => (FLOW_GHOST.has(p.id) ? 'ghost' : baseMode(p));
+
 // 真上から: ふたと表示部を外して、計量室の中を見せる
 const TOP_HIDE = new Set(['cover', 'coverScrews', 'driveMagnet', 'bigGasket', 'topLid', 'lidScrews']);
 const topMode = (p) => (TOP_HIDE.has(p.id) || p.register ? 'hidden' : p.id === 'housing' ? 'ghost' : baseMode(p));
@@ -744,8 +755,7 @@ const VIEWS = {
     setView(name);
     setExplode(0);
     setClip(false);
-    const ghost = new Set(['housing', 'chamber', 'cover', 'topLid', 'registerCase', 'bigGasket', 'smallGasket', 'lidScrews', 'coverScrews']);
-    setModes((p) => (ghost.has(p.id) ? 'ghost' : baseMode(p)));
+    setModes(flowMode);
     frameView(boxOf(parts), [140, 165, 220], { pad: 1.02 });
   },
   break() {
@@ -767,7 +777,8 @@ for (const b of document.querySelectorAll('[data-view]'))
   b.addEventListener('click', () => {
     stepper.stop();
     if (comparing) setCompare(false);
-    if (narrow.matches) setTab(null);
+    // AR の案内は、開いたまま見方を選べるように残す
+    if (narrow.matches && openTab !== 'ar') setTab(null);
     VIEWS[b.dataset.view]();
   });
 
@@ -984,6 +995,7 @@ function frame(time, xrFrame) {
   fluid.update(state.theta, byId.chamber.root.position, lifted);
   breaker.update();
 
+  updateAR();
   updateLayout(dt);
   // WebXR の間は端末の動きが視点になる
   if (ride.riding) ride.update(dt);
@@ -1016,36 +1028,51 @@ function updateXrSteps() {
 }
 xrSteps.addEventListener('click', () => (stepper.on ? stepper.stop() : stepper.start()));
 updateXrSteps();
+// 机に合わせる点。表示部だけを並べているときは、その下の面
+const HOME = new THREE.Vector3(0, G.bottomY - 1, 0);
+const SHELF = new THREE.Vector3(0, 8, 0);
 const ar = setupAR({
   renderer,
   scene,
   camera,
-  floorY: G.bottomY - 1,
+  origin: () => (comparing ? SHELF : HOME),
   hideInAR: [grid],
   clipPlanes: [clipPlane],
-  center: new THREE.Vector3(0, 0, 0),
   tools: [xrSteps],
   onLeave: () => stepper.refresh(),
-  // 中が見えているときは、動いたまま置く
-  quickLookOptions: () => (!stepper.on && !comparing && state.explode < 0.02 && animated(parts) ? motionExport() : {}),
+  quickLookOptions() {
+    finishExplode();
+    return asShown();
+  },
 });
-$('ar-slot').append($('ar-btns'));
 // AR が始まったら、机の上のモデルが見えるように引き出しを閉じる
-$('ar-btn').addEventListener('click', () => {
-  if (small.matches) setTab(null);
-});
+$('ar-btn').addEventListener('click', () => setTab(null));
 
-// iPhone・iPad: ピストンと油が動いたまま、机に置く。書き出す間だけ、動きの物を足して区画の表示を隠す
-function motionExport(look) {
-  let keep = [];
+// iPhone・iPad で、置いたあとに何が動くか。画面で止めていれば止め、断面は（動く物を切れないので）止める
+//   inside 中の部品と油 / parts ばらした部品 / counter 文字盤の針と数字 / null 止まった形
+function motionKind() {
+  if (!state.playing || chkClip.checked || comparing) return null;
+  if (state.explodeTarget > 0.02) return 'parts';
+  if (animated(parts)) return 'inside';
+  return byId.counter?.mode === 'solid' ? 'counter' : null;
+}
+// 今見えている物を、そのまま書き出す
+// 見方を切り替えた直後に押しても、途中の形ではなく、動き終わった形を置く
+function finishExplode() {
+  if (comparing || state.explode === state.explodeTarget) return;
+  state.explode = state.explodeTarget;
+  for (const p of parts) p.setExplode(state.explode);
+  fluid.update(state.theta, byId.chamber.root.position, state.explode);
+}
+function asShown() {
+  const kind = motionKind();
+  if (!kind) return { still: chkClip.checked || animated(parts) };
+  if (kind === 'counter') return { animations: [buildCounterClip(byId.counter, state)] };
   let group = null;
   return {
+    // 書き出す間だけ、動きの物を足して区画の表示を隠す
     prepare() {
-      if (look) {
-        keep = parts.map((p) => [p, p.mode]);
-        for (const p of parts) p.setMode(look(p));
-      }
-      const m = buildMotion({ parts, fluid, state });
+      const m = buildMotion({ parts, fluid, state, oil: kind === 'inside', registerStopped: breaker.slipping(), leak: breaker.leaking() });
       group = m.group;
       model.add(group);
       fluid.pockets.visible = false;
@@ -1054,58 +1081,146 @@ function motionExport(look) {
     restore() {
       group.removeFromParent();
       group.traverse((o) => o.geometry?.dispose());
-      for (const [p, m] of keep) p.setMode(m);
     },
   };
 }
-if (ar.quickLook) {
-  const text = L('中が動く流量計を机に置く', 'Place it with the inside moving');
-  const btn = $('ar-ql').cloneNode(true);
-  btn.id = 'ar-ql-inside';
-  btn.hidden = false;
-  const label = btn.querySelector('span');
-  label.textContent = text;
-  $('ar-ql').before(btn);
-  ar.bindQuickLook(btn, label, text, () => {
-    if (stepper.on) stepper.stop();
-    if (comparing) setCompare(false);
-    setExplode(0);
-    state.explode = 0;
-    for (const p of parts) p.setExplode(0);
-    return motionExport(topMode);
-  });
-}
-// パソコン: スマホで続きを開くための QR コード
-const drawQr = () => {
-  const url = new URL(location.href);
-  url.search = `?lang=${lang}&ar`;
-  url.hash = variant.id;
-  $('ar-qr-code').innerHTML = qrSvg(url.href);
+
+// AR の案内に出す、今の見え方
+const VIEW_NAMES = {
+  overview: L('全体', 'Overview'),
+  exploded: L('分解', 'Exploded'),
+  section: L('断面', 'Section'),
+  flow: L('透かす', 'See-through'),
+  top: L('真上から', 'From above'),
 };
-if (!ar.quickLook && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-  ar.onSupport((ok) => ($('ar-qr').hidden = ok));
-  $('ar-qr').hidden = false;
-  for (const b of document.querySelectorAll('#tabs [data-tab=ar]')) b.addEventListener('click', drawQr);
-  $('variants').addEventListener('click', drawQr);
+const BREAK_NAMES = {
+  none: L('壊してみる：正常', 'Break it: normal'),
+  wear: L('壊してみる：ピストンのすり減り', 'Break it: worn piston'),
+  clog: L('壊してみる：網の詰まり', 'Break it: blocked filter'),
+  magnet: L('壊してみる：磁石が外れる', 'Break it: magnets slip'),
+};
+// 選んだ見方のときの、部品の見せ方。これと違えば、部品ごとに変えてある
+function modeOf(p) {
+  if (view === 'top') return topMode(p);
+  if (view === 'flow') return flowMode(p);
+  if (view === 'break' && breaker.kind !== 'clog') return breaker.kind === 'wear' ? topMode(p) : flowMode(p);
+  return baseMode(p);
 }
-// QR コードから来たときは、すぐ始められるように AR の引き出しを開いておく
-if (new URLSearchParams(location.search).has('ar')) setTab('ar');
-else tour.greet();
+const CUSTOM = L('部品の表示を変えた姿', 'Your own parts view');
+let heightKey = '';
+let heightCm = 0;
+function explodedHeight() {
+  const key = `${variant.id}${state.explodeTarget}${parts.map((p) => p.mode[0]).join('')}`;
+  if (key !== heightKey) {
+    heightKey = key;
+    const box = boxOf(parts, state.explodeTarget);
+    heightCm = Math.round((box.max.y - box.min.y) / 10);
+  }
+  return heightCm;
+}
+function describeView() {
+  if (comparing) return { name: L('全機種の表示部', 'Registers of all models'), moves: false, note: L('8 機種の表示部が並びます。幅は約 53 cm です。', 'Eight registers side by side, about 53 cm wide.') };
+  const custom = parts.some((p) => p.mode !== modeOf(p));
+  const clip = chkClip.checked;
+  const apart = state.explodeTarget > 0.02;
+  const name = custom ? CUSTOM : view === 'break' ? BREAK_NAMES[breaker.kind] : clip ? VIEW_NAMES.section : apart ? VIEW_NAMES.exploded : (VIEW_NAMES[view] ?? VIEW_NAMES.overview);
+  // iPhone 以外は、画面の動きがそのまま続く。パソコンではスマホの種類が分からないので、違いを書く
+  const kind = motionKind();
+  const moves = ar.quickLook ? !!kind : state.playing;
+  const notes = [];
+  if (!state.playing) notes.push(L('再生を止めているので、この形のまま出ます。', 'Playback is paused, so it stays like this.'));
+  if (clip) {
+    notes.push(view === 'break' && breaker.kind === 'clog' ? L('網の茶色い粒が、たまったごみです。', 'The brown grains in the filter are the dirt.') : L('切った形です。', 'Cut open.'));
+    if (state.playing) notes.push(ar.quickLook ? L('AR では動きが止まります。', 'It does not move in AR.') : ar.xrSupported ? '' : L('iPhone では動きが止まります。', 'It does not move on an iPhone.'));
+  } else if (apart) {
+    if (moves) notes.push(L('ばらした形のまま、ピストンや磁石が回ります。', 'Stays apart while the piston and magnets turn.'));
+    notes.push(L(`高さは約 ${explodedHeight()} cm です。`, `About ${explodedHeight()} cm tall.`));
+  } else if (breaker.leaking()) notes.push(L('赤い粒が、すき間から漏れた油です。', 'The red dots are oil leaking through the gap.'));
+  else if (breaker.slipping() && moves) notes.push(L('下の磁石は回り、上の磁石と数字は止まったままです。', 'The lower magnet turns; the upper magnet and the reading stand still.'));
+  else if (moves) notes.push(kind === 'inside' ? L('中の部品と油が動きます。', 'The parts and the oil inside move.') : kind === 'counter' ? L('文字盤の針と数字が動きます。', 'The pointer and numbers on the dial move.') : L('表示の数字が変わります。', 'The numbers on the display change.'));
+  else if (state.playing && !animated(parts)) notes.push(L('外から見た姿です。', 'The outside of the meter.'));
+  if (view === 'break' && ar.quickLook && breaker.kind !== 'none') notes.push(L('赤い札は AR には出ません。', 'The red labels are not shown in AR.'));
+  return { name, moves, note: notes.filter(Boolean).join(lang === 'en' ? ' ' : ''), inside: !animated(parts) && !clip && !apart };
+}
+
+// 今の見え方を、スマホで開く URL にする（QR コード）
+const SHARED_INPUTS = ['flow', 'speed', 'chk-oil', 'chk-pockets', 'chk-particles'];
+function viewLink(short = false) {
+  const q = new URLSearchParams({ lang, ar: '' });
+  if (comparing) q.set('v', 'registers');
+  else {
+    if (view && view !== 'overview') q.set('v', view);
+    if (view === 'break') q.set('k', `${breaker.kind}.${$('brk-level').value}`);
+    if (state.explodeTarget !== (view === 'exploded' ? 1 : 0)) q.set('x', Math.round(state.explodeTarget * 100));
+    if (chkClip.checked) q.set('c', `${clipAxis}.${clipPos.value}`);
+    const modes = short ? '' : saveModes(parts, modeOf);
+    if (modes) q.set('m', modes);
+  }
+  if (!state.playing) q.set('stop', '1');
+  saveInputs(q, SHARED_INPUTS);
+  const url = new URL(location.href);
+  url.search = q;
+  url.hash = variant.id;
+  return url.href;
+}
+function openLink(q) {
+  loadInputs(q, SHARED_INPUTS);
+  const v = q.get('v');
+  if (v === 'registers') setCompare(true);
+  else if (Object.hasOwn(VIEWS, v ?? '') && v !== 'reset') VIEWS[v]();
+  if (v === 'break') {
+    const [kind, level] = (q.get('k') ?? '').split('.');
+    if (level) loadInputs(new Map([['brk-level', level]]), ['brk-level']);
+    document.querySelector(`#brk-kind [data-kind="${CSS.escape(kind)}"]`)?.click();
+  }
+  if (q.has('x')) setExplode(THREE.MathUtils.clamp(Number(q.get('x')) / 100 || 0, 0, 1));
+  const [axis, pos] = (q.get('c') ?? '').split('.');
+  if (Object.hasOwn(CLIP_AXES, axis)) {
+    setClipAxis(axis);
+    clipPos.value = pos;
+    updateClipPlane();
+    setClip(true);
+  }
+  loadModes(q.get('m'), parts, setMode);
+  if (q.get('stop') === '1') setPlaying(false);
+  framing.jump = true;
+}
+
+const arCard = createARCard({
+  root: document.querySelector('[data-pane=ar]'),
+  ar,
+  describe: describeView,
+  link: viewLink,
+  onInside: () => VIEWS.flow(),
+});
+function updateAR() {
+  if (openTab === 'ar') arCard.update();
+  if (ar.quickLook) ar.refreshLabels();
+}
+// QR コードから来たときは、同じ見え方で、AR の引き出しを開いておく
+{
+  const q = new URLSearchParams(location.search);
+  if (q.has('ar')) {
+    openLink(q);
+    setTab('ar');
+    arCard.update();
+  } else tour.greet();
+}
 
 // 分解の手順の中から AR を始める
 // - Android など（WebXR）: 今の手順のまま机に置いて、AR の中で「次へ」「前へ」を続ける
-// - iPhone・iPad（Quick Look）: 上から順に外していく通しのアニメーションを、実物大で机に置く
+// - iPhone・iPad（Quick Look）: 今の手順から先が、1 つずつ順に外れていくアニメーションを、実物大で机に置く
 const stAr = $('st-ar');
 const stArLabel = stAr.querySelector('span');
-const ST_QL = L('分解の流れを机の上で見る（AR）', 'Watch the disassembly on your table (AR)');
+const stRest = () => stepper.state.list.slice(Math.max(0, stepper.state.i - 1));
+const stText = () => (stepper.state.i > 1 && stRest().length ? L('ここから先の分解を机に置く（AR）', 'Place the rest of the steps on your desk (AR)') : L('分解の流れを机に置く（AR）', 'Place the disassembly on your desk (AR)'));
 function updateStAr() {
-  if (ar.quickLook) {
-    stAr.hidden = false;
-    stArLabel.textContent = ST_QL;
-  } else if (ar.xrSupported) {
-    stAr.hidden = false;
-    stArLabel.textContent = L('AR で机に置いて続ける', 'Continue in AR on your table');
-  } else stAr.hidden = true;
+  stAr.hidden = $('st-ar-note').hidden = !ar.quickLook && !ar.xrSupported;
+  if (ar.quickLook) $('st-ar-note').textContent = L('AR では、部品が自動で 1 つずつ外れていきます。', 'In AR the parts come off one by one automatically.');
+  else {
+    stArLabel.textContent = L('見えているまま机に置く（AR）', 'Place it as shown (AR)');
+    $('st-ar-note').textContent = L('AR の中でも「次へ」「前へ」で進められます。', 'Next and Back also work in AR.');
+  }
 }
 ar.onSupport(updateStAr);
 updateStAr();
@@ -1123,7 +1238,10 @@ function stepsExport() {
       fluid.group.visible = false;
       arrowShown = stepArrow.visible;
       stepArrow.visible = true;
-      return { animations: [buildDisassemblyClip(disassemblyOrder(parts), stepArrow)] };
+      // 全部外したあとは、はじめから見せる
+      const rest = stRest();
+      const all = !rest.length;
+      return { animations: [buildDisassemblyClip(all ? stepper.state.list : rest, stepArrow, all ? undefined : stepper.targetOf)] };
     },
     restore() {
       for (const [p, m] of keep) p.setMode(m);
@@ -1133,7 +1251,7 @@ function stepsExport() {
     },
   };
 }
-if (ar.quickLook) ar.bindQuickLook(stAr, stArLabel, ST_QL, stepsExport);
+if (ar.quickLook) ar.bindQuickLook(stAr, stArLabel, stText, stepsExport);
 else
   stAr.addEventListener('click', () => {
     if (ar.xrSupported) ar.startXR();
