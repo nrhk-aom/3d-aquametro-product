@@ -120,4 +120,14 @@ export default {
   '実際に流した量': 'Actually passed',
   '中を透かして見る': 'Look inside',
   '直し方は、この 3D モデルの形から考えたものです。メーカーの整備手順ではありません。数字は目安です。': 'The repairs are worked out from the shape of this 3D model. They are not the manufacturer’s service procedure. The figures are examples.',
+  // はじめの案内
+  'はじめの案内': 'Introduction',
+  '案内を閉じる': 'Close the introduction',
+  '1 分で見てまわる': '1-minute tour',
+  '自分で触る': 'Explore freely',
+  '油になって中を通る': 'Ride with the oil',
+  '壊れた 3 台を直す': 'Repair 3 meters',
+  'AR で机に置く': 'Place it in AR',
+  '自由に見る': 'Explore freely',
+  'はじめの案内を見る（1 分）': 'Take the 1-minute tour',
 };

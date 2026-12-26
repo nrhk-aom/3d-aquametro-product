@@ -10,6 +10,7 @@ import { CYCLE_VOLUME_L, TAU, G } from './kinematics.js';
 import { setupAR } from './ar.js';
 import { animated, buildMotion } from './motion.js';
 import { qrSvg } from './qr.js';
+import { createTour } from './tour.js';
 import { createStepper, createArrow, buildDisassemblyClip, disassemblyOrder } from './steps.js';
 import { createRide } from './ride.js';
 import { createBreaker } from './breaker.js';
@@ -557,7 +558,7 @@ const pointer = new THREE.Vector2();
 let downAt = null;
 renderer.domElement.addEventListener('pointerdown', (e) => (downAt = [e.clientX, e.clientY]));
 renderer.domElement.addEventListener('pointerup', (e) => {
-  if (ride.riding || puzzle.on || repair.on || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+  if (ride.riding || puzzle.on || repair.on || tour.on || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
   pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
   const meshes = parts.filter((p) => p.mode === 'solid').flatMap((p) => p.meshes);
@@ -592,6 +593,7 @@ function frameView(box, dir, { pad = 1.15, min = 0, jump = false } = {}) {
 controls.addEventListener('start', () => {
   if (framing && !framing.fresh) framing = null;
   $('tip').hidden = true;
+  tour.touched();
 });
 
 // 部品を合わせた箱（k = 0 は組み立てた位置、1 は分解した位置）
@@ -637,8 +639,24 @@ function measureFree() {
     if (narrow.matches) top('title');
     return free;
   }
+  if (tour.on) {
+    top('tabs');
+    if (low.matches) {
+      free.l = rect('tour').right;
+      top('break-card');
+    } else {
+      bottom('tour');
+      if (narrow.matches) {
+        top('title');
+        top('break-card');
+      } else free.l = (view === 'exploded' ? rect('title') : rect('break-card'))?.right ?? 0; // 分解では、左に名札を出す
+    }
+    return free;
+  }
   top('tabs');
   bottom('dock');
+  if (low.matches) free.l = rect('tour')?.right ?? 0;
+  else bottom('tour');
   bottom('ctx');
   if (narrow.matches) {
     top('legend');
@@ -646,7 +664,7 @@ function measureFree() {
     for (const id of ['readout', 'panel', 'part-info']) bottom(id);
   } else {
     free.r = Math.min(free.r, rect('panel')?.left ?? W);
-    if (small.matches) free.l = rect('legend')?.right ?? 0;
+    if (small.matches) free.l = Math.max(free.l, rect('legend')?.right ?? 0);
     free.l = Math.max(free.l, rect('break-card')?.right ?? 0);
     if (small.matches || openTab) free.l = Math.max(free.l, rect('part-info')?.right ?? 0);
   }
@@ -892,6 +910,29 @@ const ride = createRide({
 });
 $('btn-ride').addEventListener('click', () => ride.start());
 
+// 初回の案内
+const tour = createTour({
+  model,
+  getPart: (id) => byId[id],
+  boxOf: (id) => boxOf([byId[id]], 1),
+  onStart() {
+    clearStage();
+    // 数字の出ない機種（DFM）では説明と合わないので、基本の機種で見せる
+    if (!byId.counter && !byId.display) useVariant('VZO');
+    setPlaying(true);
+  },
+  showStep(name) {
+    if (name === 'break') breaker.demo('wear');
+    else VIEWS[name]();
+  },
+  go: {
+    ride: () => ride.start(),
+    puzzle: () => puzzle.start(),
+    repair: () => repair.start(),
+    ar: () => setTab('ar'),
+  },
+});
+
 updateMini();
 useVariant(decodeURIComponent(location.hash.slice(1)) || 'VZO');
 VIEWS.overview();
@@ -1049,6 +1090,7 @@ if (!ar.quickLook && matchMedia('(hover: hover) and (pointer: fine)').matches) {
 }
 // QR コードから来たときは、すぐ始められるように AR の引き出しを開いておく
 if (new URLSearchParams(location.search).has('ar')) setTab('ar');
+else tour.greet();
 
 // 分解の手順の中から AR を始める
 // - Android など（WebXR）: 今の手順のまま机に置いて、AR の中で「次へ」「前へ」を続ける
@@ -1108,4 +1150,4 @@ addEventListener('resize', () => {
 });
 
 // 確認用
-window.__contoil = { layout, setTab, ar, ride, breaker, puzzle, repair, stepper, stepsExport, stepArrow, camera, controls, setCompare, showChanged, state, get parts() { return byId; }, VIEWS, setClipAxis, setClip, setMode, select, useVariant };
+window.__contoil = { layout, setTab, ar, ride, breaker, puzzle, repair, tour, stepper, stepsExport, stepArrow, camera, controls, setCompare, showChanged, state, get parts() { return byId; }, VIEWS, setClipAxis, setClip, setMode, select, useVariant };

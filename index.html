@@ -48,6 +48,30 @@
 
     <!-- 下: 動きの操作、見方ごとの操作、見方の切り替え -->
     <div id="bottom">
+      <!-- 初回の案内（src/tour.js） -->
+      <section id="tour" aria-label="はじめの案内" hidden>
+        <div class="tour-head" id="tour-head"><div class="tour-bar" id="tour-bar" aria-hidden="true"></div><span id="tour-count"></span></div>
+        <button type="button" id="tour-close" aria-label="案内を閉じる">×</button>
+        <div aria-live="polite">
+          <h2 id="tour-title"></h2>
+          <p id="tour-text"></p>
+        </div>
+        <div class="row" id="tour-intro">
+          <button type="button" id="tour-start" class="primary">1 分で見てまわる</button>
+          <button type="button" id="tour-skip">自分で触る</button>
+        </div>
+        <div class="row" id="tour-nav">
+          <button type="button" id="tour-prev">← 前へ</button>
+          <button type="button" id="tour-next" class="primary">次へ →</button>
+        </div>
+        <div class="tour-go" id="tour-end">
+          <button type="button" id="tour-ride">油になって中を通る</button>
+          <button type="button" id="tour-puzzle">組み立てパズル</button>
+          <button type="button" id="tour-repair">壊れた 3 台を直す</button>
+          <button type="button" id="tour-ar">AR で机に置く</button>
+          <button type="button" id="tour-free">自由に見る</button>
+        </div>
+      </section>
       <p id="tip" hidden></p>
       <div id="readout">
         <div class="ro-top">
@@ -251,6 +275,7 @@
         </div>
 
         <div data-pane="howto" hidden>
+          <div class="row"><button type="button" id="btn-tour">はじめの案内を見る（1 分）</button></div>
           <ol class="howto">
             <li>入口から入った油は、ストレーナーを通り、本体の下の流路から<b>入口ポート</b>へ上がって計量室に入ります。</li>
             <li>計量室は<b>仕切り板</b>で入口側と出口側に分かれ、その中で切り欠きのある<b>リングピストン</b>が仕切り板をまたいでいます。</li>

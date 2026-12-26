@@ -1606,3 +1606,261 @@ body.ar-on #break-card {
     display: none;
   }
 }
+
+/* ---- 初回の案内（src/tour.js） */
+#tour {
+  position: fixed;
+  left: 50%;
+  bottom: calc(12px + var(--foot));
+  transform: translateX(-50%);
+  z-index: 6;
+  width: min(500px, calc(100vw - 24px));
+  padding: 14px 18px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+
+#tour[hidden],
+#tour [hidden] {
+  display: none;
+}
+
+.tour-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 46px 10px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tour-bar {
+  flex: 1;
+  display: flex;
+  gap: 5px;
+}
+
+.tour-bar i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.tour-bar i.on {
+  background: var(--accent);
+}
+
+#tour-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 18px;
+}
+
+#tour h2 {
+  margin: 0 0 6px;
+  padding-right: 40px;
+  color: var(--text);
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+#tour p {
+  margin: 0 0 14px;
+  color: #d5deec;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+#tour :is(h2, p) {
+  text-wrap: pretty;
+  word-break: auto-phrase;
+}
+
+#tour .row {
+  margin: 0;
+  gap: 8px;
+}
+
+#tour .row button {
+  flex: 1;
+  min-height: 46px;
+  font-size: 15px;
+}
+
+#tour .primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  font-weight: 600;
+}
+
+#tour #tour-prev {
+  flex: 0 0 96px;
+}
+
+.tour-go {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.tour-go button {
+  min-height: 52px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+#tour-free {
+  grid-column: 1 / -1;
+  min-height: 46px;
+  font-weight: 400;
+}
+
+/* 最初のカードは、見方の切り替えの上に出す */
+body.tour-intro #tour {
+  bottom: calc(100px + var(--foot));
+}
+
+body.tour-intro #tip,
+body.touring :is(#tip, #ctx, #readout, #legend, #dock, #part-info, #break-card h2, #brk-text),
+body.touring:not(.tour-ar) #tabs,
+body.ar-on #btn-tour {
+  display: none !important;
+}
+
+body.touring .label {
+  pointer-events: none;
+}
+
+/* 3D の中の名札 */
+.tour-tag {
+  width: 0;
+  height: 0;
+}
+
+.tour-tag span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 2px 9px;
+  border-radius: 8px;
+  background: #2b6fd6;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 部品の左に出し、線でつなぐ */
+.tour-tag.left span {
+  right: 26px;
+  transform: translateY(-50%);
+}
+
+.tour-tag.left::before {
+  content: '';
+  position: absolute;
+  right: 4px;
+  width: 22px;
+  height: 1.5px;
+  background: #9cc2ff;
+}
+
+/* AR を紹介するときは、AR のタブだけを目立たせる */
+body.tour-ar #tabs button:not([data-tab='ar']) {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+body.tour-ar #tabs [data-tab='ar'] {
+  box-shadow: 0 0 0 4px rgba(47, 123, 245, 0.45), 0 0 24px rgba(47, 123, 245, 0.9);
+}
+
+@media (min-width: 701px) and (max-width: 1260px) {
+  body.tour-intro #tour {
+    left: calc(50% + 140px);
+    width: min(500px, calc(100vw - 304px));
+  }
+}
+
+@media (max-width: 700px) {
+  #tour,
+  body.tour-intro #tour {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    width: auto;
+    padding: 12px 14px 14px;
+  }
+
+  #tour h2 {
+    font-size: 17px;
+  }
+
+  body.touring #break-card {
+    top: 74px;
+  }
+}
+
+/* 最初のカードは見出しの上に帯がないので、説明が × に重ならないように下げる */
+@media (max-width: 700px), (max-height: 480px) {
+  body.tour-intro #tour h2 {
+    min-height: 34px;
+  }
+}
+
+/* 漏れる所の名札は、狭い画面でははみ出すので、カードの説明だけにする */
+@media (max-width: 700px), (max-height: 480px) {
+  body.touring .callout {
+    visibility: hidden;
+  }
+}
+
+@media (min-width: 560px) and (max-height: 480px) {
+  #tour,
+  body.tour-intro #tour {
+    position: fixed;
+    top: 74px;
+    bottom: auto;
+    left: 8px;
+    transform: none;
+    width: 330px;
+    max-height: calc(100vh - 82px - var(--foot));
+    padding: 10px 14px 12px;
+    overflow-y: auto;
+  }
+
+  #tour h2 {
+    font-size: 15px;
+  }
+
+  #tour p {
+    margin-bottom: 10px;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+
+  #tour .row button,
+  .tour-go button,
+  #tour-free {
+    min-height: 40px;
+    font-size: 13px;
+  }
+
+  .tour-go {
+    gap: 6px;
+    margin-top: 18px;
+  }
+
+  body.touring #break-card {
+    left: auto;
+    right: 8px;
+  }
+}
