@@ -1739,6 +1739,39 @@ body.touring .label {
   pointer-events: none;
 }
 
+/* 3D の中の名札 */
+.tour-tag {
+  width: 0;
+  height: 0;
+}
+
+.tour-tag span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 2px 9px;
+  border-radius: 8px;
+  background: #2b6fd6;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 部品の左に出し、線でつなぐ */
+.tour-tag.left span {
+  right: 26px;
+  transform: translateY(-50%);
+}
+
+.tour-tag.left::before {
+  content: '';
+  position: absolute;
+  right: 4px;
+  width: 22px;
+  height: 1.5px;
+  background: #9cc2ff;
+}
+
 /* AR を紹介するときは、AR のタブだけを目立たせる */
 body.tour-ar #tabs button:not([data-tab='ar']) {
   opacity: 0.35;
@@ -1746,7 +1779,6 @@ body.tour-ar #tabs button:not([data-tab='ar']) {
 }
 
 body.tour-ar #tabs [data-tab='ar'] {
-  background: var(--accent);
   box-shadow: 0 0 0 4px rgba(47, 123, 245, 0.45), 0 0 24px rgba(47, 123, 245, 0.9);
 }
 
@@ -1774,6 +1806,13 @@ body.tour-ar #tabs [data-tab='ar'] {
 
   body.touring #break-card {
     top: 74px;
+  }
+}
+
+/* 最初のカードは見出しの上に帯がないので、説明が × に重ならないように下げる */
+@media (max-width: 700px), (max-height: 480px) {
+  body.tour-intro #tour h2 {
+    min-height: 34px;
   }
 }
 

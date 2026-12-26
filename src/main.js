@@ -649,7 +649,7 @@ function measureFree() {
       if (narrow.matches) {
         top('title');
         top('break-card');
-      } else free.l = rect('break-card')?.right ?? 0;
+      } else free.l = (view === 'exploded' ? rect('title') : rect('break-card'))?.right ?? 0; // 分解では、左に名札を出す
     }
     return free;
   }
@@ -912,8 +912,13 @@ $('btn-ride').addEventListener('click', () => ride.start());
 
 // 初回の案内
 const tour = createTour({
+  model,
+  getPart: (id) => byId[id],
+  boxOf: (id) => boxOf([byId[id]], 1),
   onStart() {
     clearStage();
+    // 数字の出ない機種（DFM）では説明と合わないので、基本の機種で見せる
+    if (!byId.counter && !byId.display) useVariant('VZO');
     setPlaying(true);
   },
   showStep(name) {

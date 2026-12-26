@@ -1,3 +1,5 @@
+import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { G } from './kinematics.js';
 import { L } from './i18n.js';
 
 // 初回の案内: はじめて開いた人に、流量計が何をする機械かを 5 枚で見せて、できることへつなぐ。
@@ -22,7 +24,7 @@ const STEPS = [
   {
     view: 'exploded',
     title: L('中には、部品が重なっています', 'Parts are stacked inside'),
-    text: L('上が数字を出す部分、下が油を測る部分です。間は磁石でつながり、油は上に漏れません。', 'The top shows the numbers and the bottom measures the oil. Magnets link the two, so no oil leaks upward.'),
+    text: L('上が数字を出す部分、下が油を測る部分です。回転は磁石の力で上に伝わるので、油が上に漏れません。', 'The top shows the numbers and the bottom measures the oil. Magnets pass the turning up, so no oil leaks upward.'),
   },
   {
     view: 'top',
@@ -32,15 +34,37 @@ const STEPS = [
   {
     view: 'break',
     title: L('すり減ると、数え間違えます', 'Wear makes it count wrong'),
-    text: L('赤い粒は、すき間を抜けた油です。ピストンを回さないので、数字が実際より少なくなります。', 'The red dots are oil slipping through the gap. They do not turn the piston, so the reading is too low.'),
+    text: L('赤い粒は、すり減ったピストンのすき間を抜けた油です。数えられないので、数字が少なくなります。', 'A worn piston leaves a gap. Oil (red dots) slips through without turning it, so the reading is too low.'),
   },
   {
     view: 'overview',
     title: L('自分の机にも置けます', 'Put it on your own desk'),
-    text: L('スマホで「AR」を押すと、実物と同じ大きさで目の前に出ます。', 'Tap “AR” on your phone to see it life-size in front of you.'),
+    text: matchMedia('(hover: hover) and (pointer: fine)').matches
+      ? L('スマホのカメラを通して、実物と同じ大きさで見られます。右上の「AR」に、スマホで開く QR コードがあります。', 'See it life-size through your phone’s camera. The “AR” menu has a QR code to open it on your phone.')
+      : L('カメラを通して、実物と同じ大きさで見られます。案内のあとで、上の「AR」から始められます。', 'See it life-size through your camera. After the tour, start it from “AR” above.'),
   },
 ];
 const END = { view: 'overview', title: L('次は、何をしてみますか？', 'What would you like to try next?'), text: '' };
+
+// 3D の中の名札。box: 部品を合わせた箱（分解した位置）、side: 文字を出す向き
+const TAGS = {
+  overview: () => [
+    { text: L('入口', 'Inlet'), at: [-G.pipeEnd, G.pipeY + 15, 0] },
+    { text: L('出口', 'Outlet'), at: [G.pipeEnd, G.pipeY + 15, 0] },
+  ],
+  exploded: (box) => [
+    { text: L('数字を出す部分', 'Shows the numbers'), box: box('registerCase') },
+    { text: L('磁石', 'Magnet'), box: box('followerMagnet') },
+    { text: L('磁石', 'Magnet'), box: box('driveMagnet') },
+    { text: L('油を測る部分', 'Measures the oil'), box: box('chamber') },
+  ],
+  top: () => [
+    { text: L('入口', 'Inlet'), at: [-58, G.pipeY, 0] },
+    { text: L('出口', 'Outlet'), at: [58, G.pipeY, 0] },
+    // 回るピストンに付いていく
+    { text: L('ピストン', 'Piston'), at: [0, G.H, G.rMid], onPiston: true },
+  ],
+};
 
 const seen = () => {
   try {
@@ -53,10 +77,13 @@ const seen = () => {
 /**
  * @param {object} o
  * @param {() => void} o.onStart 見てまわりはじめる前に、ほかの見方を片付ける
+ * @param {THREE.Object3D} o.model 名札を付ける 3D
+ * @param {(id: string) => object} o.getPart
+ * @param {(id: string) => THREE.Box3} o.boxOf 分解した位置での、部品の箱
  * @param {(view: string) => void} o.showStep 後ろの 3D を、そのカードの見せ方にする
  * @param {Record<string, () => void>} o.go 最後のカードから始めるもの（ride / puzzle / repair / ar）
  */
-export function createTour({ onStart, showStep, go }) {
+export function createTour({ model, getPart, boxOf, onStart, showStep, go }) {
   const $ = (id) => document.getElementById(id);
   const root = $('tour');
   // i: 0 最初のカード / 1〜5 見てまわる / 6 最後のカード。null は出していない
@@ -81,16 +108,36 @@ export function createTour({ onStart, showStep, go }) {
     $('tour-end').hidden = i !== LAST;
     root.scrollTop = 0;
   }
+  let tags = [];
+  function setTags(list = []) {
+    for (const t of tags) t.removeFromParent();
+    tags = list.map(({ text, at, box, onPiston }) => {
+      const div = document.createElement('div');
+      div.className = `tour-tag${box ? ' left' : ''}`;
+      const span = document.createElement('span');
+      span.textContent = text;
+      div.append(span);
+      const obj = new CSS2DObject(div);
+      if (at) obj.position.set(...at);
+      if (box) obj.position.set(box.min.x, (box.min.y + box.max.y) / 2, (box.min.z + box.max.z) / 2);
+      (onPiston ? getPart('piston').pivot : model).add(obj);
+      return obj;
+    });
+  }
   function show(k) {
     if (!i && k > 0) onStart();
     i = k;
     paint();
-    showStep(k > 0 && k < LAST ? STEPS[k - 1].view : 'overview');
+    const name = k > 0 && k < LAST ? STEPS[k - 1].view : 'overview';
+    showStep(name);
+    // 全体の名札は、油の通り道を説明する 1 枚目だけ
+    setTags(k > 0 && k < LAST - 1 ? TAGS[name]?.(boxOf) : []);
   }
   function close() {
     if (i === null) return;
     i = null;
     root.hidden = true;
+    setTags();
     document.body.classList.remove('touring', 'tour-intro', 'tour-ar');
     try {
       localStorage.setItem(KEY, '1');
