@@ -583,7 +583,8 @@ button.active,
 }
 
 #ar-btn,
-#ar-ql {
+#ar-ql,
+#ar-ql-inside {
   display: flex;
   white-space: nowrap;
   align-items: center;
@@ -600,11 +601,12 @@ button.active,
 }
 
 #ar-btn:hover,
-#ar-ql:hover {
+#ar-ql:hover,
+#ar-ql-inside:hover {
   background: var(--accent-2);
 }
 
-#ar-ql.ready {
+:is(#ar-ql, #ar-ql-inside).ready {
   background: #1f9d55;
 }
 
@@ -683,6 +685,15 @@ body.ar-xr {
   background: transparent;
 }
 
+/* 指で動かすときに、ページのスクロールや拡大にしない */
+body.ar-xr {
+  touch-action: none;
+}
+
+#ar-xr-tools button[hidden] {
+  display: none;
+}
+
 body.ar-xr #app {
   visibility: hidden;
 }
@@ -710,7 +721,7 @@ body.ar-xr #app {
   }
 
   body.ar-on #readout {
-    top: calc(max(10px, env(safe-area-inset-top)) + 100px);
+    top: calc(max(10px, env(safe-area-inset-top)) + var(--ar-bar, 94px) + 6px);
   }
 }
 

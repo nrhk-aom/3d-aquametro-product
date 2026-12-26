@@ -7,14 +7,16 @@ import { VARIANTS } from './variants.js';
 import { clipPlane, clipState, setClipping } from './parts/common.js';
 import { createFluid } from './fluid.js';
 import { CYCLE_VOLUME_L, TAU, G } from './kinematics.js';
-import { setupAR } from './ar.js';
+import { AR_TEST, setupAR } from './ar.js';
+import { animated, buildMotion } from './motion.js';
+import { qrSvg } from './qr.js';
 import { createStepper, createArrow, buildDisassemblyClip, disassemblyOrder } from './steps.js';
 import { createRide } from './ride.js';
 import { createBreaker } from './breaker.js';
 import { createPuzzle } from './puzzle.js';
 import { createRepair } from './repair.js';
 import { fitView } from './view-fit.js';
-import { L, locale, localizePage } from './i18n.js';
+import { L, lang, locale, localizePage } from './i18n.js';
 import EN from './i18n/index-en.js';
 
 localizePage(EN);
@@ -685,6 +687,10 @@ function updateLayout(dt) {
   else camera.clearViewOffset();
 }
 
+// 真上から: ふたと表示部を外して、計量室の中を見せる
+const TOP_HIDE = new Set(['cover', 'coverScrews', 'driveMagnet', 'bigGasket', 'topLid', 'lidScrews']);
+const topMode = (p) => (TOP_HIDE.has(p.id) || p.register ? 'hidden' : p.id === 'housing' ? 'ghost' : baseMode(p));
+
 const VIEWS = {
   overview() {
     if (comparing) setCompare(false);
@@ -698,8 +704,7 @@ const VIEWS = {
     setView(name);
     setExplode(0);
     setClip(false);
-    const hide = new Set(['cover', 'coverScrews', 'driveMagnet', 'bigGasket', 'topLid', 'lidScrews']);
-    setModes((p) => (hide.has(p.id) || p.register ? 'hidden' : p.id === 'housing' ? 'ghost' : baseMode(p)));
+    setModes(topMode);
     frameView(boxOf([byId.chamber]), [0, 167, 59], { pad: 1.45 });
   },
   section(name = 'section') {
@@ -982,12 +987,73 @@ const ar = setupAR({
   // 分解の手順の間は、置き直す目印を出さない（部品が見えにくくなるので）
   hideReticle: () => stepper.on,
   onLeave: () => stepper.refresh(),
+  // 中が見えているときは、動いたまま置く
+  quickLookOptions: () => (AR_TEST && !stepper.on && !comparing && state.explode < 0.02 && animated(parts) ? motionExport() : {}),
 });
 $('ar-slot').append($('ar-btns'));
 // AR が始まったら、机の上のモデルが見えるように引き出しを閉じる
 $('ar-btn').addEventListener('click', () => {
   if (small.matches) setTab(null);
 });
+
+// iPhone・iPad: ピストンと油が動いたまま、机に置く。書き出す間だけ、動きの物を足して区画の表示を隠す
+function motionExport(look) {
+  let keep = [];
+  let group = null;
+  return {
+    prepare() {
+      if (look) {
+        keep = parts.map((p) => [p, p.mode]);
+        for (const p of parts) p.setMode(look(p));
+      }
+      const m = buildMotion({ parts, fluid, state });
+      group = m.group;
+      model.add(group);
+      fluid.pockets.visible = false;
+      return { animations: [m.clip] };
+    },
+    restore() {
+      group.removeFromParent();
+      group.traverse((o) => o.geometry?.dispose());
+      for (const [p, m] of keep) p.setMode(m);
+    },
+  };
+}
+if (AR_TEST) {
+  document.body.classList.add('ar-test');
+  if (ar.quickLook) {
+    const text = L('中が動く流量計を机に置く', 'Place it with the inside moving');
+    const btn = $('ar-ql').cloneNode(true);
+    btn.id = 'ar-ql-inside';
+    btn.hidden = false;
+    const label = btn.querySelector('span');
+    label.textContent = text;
+    $('ar-ql').before(btn);
+    ar.bindQuickLook(btn, label, text, () => {
+      if (stepper.on) stepper.stop();
+      if (comparing) setCompare(false);
+      setExplode(0);
+      state.explode = 0;
+      for (const p of parts) p.setExplode(0);
+      return motionExport(topMode);
+    });
+  }
+  // パソコン: スマホで続きを開くための QR コード
+  const drawQr = () => {
+    const url = new URL(location.href);
+    url.search = `?lang=${lang}&ar&ar-test`;
+    url.hash = variant.id;
+    $('ar-qr-code').innerHTML = qrSvg(url.href);
+  };
+  if (!ar.quickLook && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    ar.onSupport((ok) => ($('ar-qr').hidden = ok));
+    $('ar-qr').hidden = false;
+    for (const b of document.querySelectorAll('#tabs [data-tab=ar]')) b.addEventListener('click', drawQr);
+    $('variants').addEventListener('click', drawQr);
+  }
+  // QR コードから来たときは、すぐ始められるように AR の引き出しを開いておく
+  if (new URLSearchParams(location.search).has('ar')) setTab('ar');
+}
 
 // 分解の手順の中から AR を始める
 // - Android など（WebXR）: 今の手順のまま机に置いて、AR の中で「次へ」「前へ」を続ける

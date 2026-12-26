@@ -186,6 +186,7 @@ export function createFluid() {
   inst.frustumCulled = false;
   inst.renderOrder = 4;
   group.add(inst);
+  const ORIGIN = new THREE.Vector3();
   const m4 = new THREE.Matrix4();
   const v = new THREE.Vector3();
   const tmp = new THREE.Vector3();
@@ -199,45 +200,48 @@ export function createFluid() {
     return out;
   }
 
+  // 粒 p が道のりの ph の所にいるときの場所。計量室の中なら true
+  function locate(p, ph, theta, turn, chamberOffset, out) {
+    if (ph < T1) {
+      onCurve(inlet, frames.in, ph / T1, p, out);
+      return false;
+    }
+    if (ph >= T1 + T2) {
+      onCurve(outlet, frames.out, (ph - T1 - T2) / T3, p, out);
+      return false;
+    }
+    // 計量室に入った時のピストンの角度で、外側・内側のどちらの区画に入るかを決める
+    const tIn = ph - T1;
+    const thetaIn = theta - tIn;
+    const okOuter = mod(thetaIn) > G.portAngle + 0.1;
+    const okInner = mod(thetaIn + Math.PI) > G.portAngle + 0.1;
+    const outer = okOuter && okInner ? turn % 2 === 0 : okOuter;
+    const phi = G.portAngle + tIn;
+    let r0, r1;
+    if (outer) {
+      r0 = outerFrom(phi, theta);
+      r1 = G.Ro;
+    } else {
+      r0 = G.Rh;
+      r1 = innerTo(phi, theta);
+    }
+    // 入口・出口ポートの近くでは、ポートから上がってくる / 下りていくように高さを変える
+    const near = Math.min(tIn, T2 - tIn);
+    const rise = Math.min(1, near / 0.25);
+    const r = r0 + (r1 - r0) * p.lane;
+    const rp = G.portR + (r - G.portR) * rise;
+    const y = 0.6 + (G.H - 1.2) * p.h * rise;
+    chamberToWorld(rp * Math.cos(phi), y, rp * Math.sin(phi), out);
+    out.add(chamberOffset);
+    return true;
+  }
+
   function updateParticles(theta, chamberOffset, showChamber, showDucts) {
     for (let i = 0; i < COUNT; i++) {
       const p = particles[i];
       const total = p.t0 + theta;
-      const ph = mod(total, T);
-      let visible = true;
-      if (ph < T1) {
-        onCurve(inlet, frames.in, ph / T1, p, v);
-        visible = showDucts;
-      } else if (ph < T1 + T2) {
-        // 計量室に入った時のピストンの角度で、外側・内側のどちらの区画に入るかを決める
-        const tIn = ph - T1;
-        const thetaIn = theta - tIn;
-        const cycle = Math.floor(total / T);
-        const okOuter = mod(thetaIn) > G.portAngle + 0.1;
-        const okInner = mod(thetaIn + Math.PI) > G.portAngle + 0.1;
-        const outer = okOuter && okInner ? (i + cycle) % 2 === 0 : okOuter;
-        const phi = G.portAngle + tIn;
-        let r0, r1;
-        if (outer) {
-          r0 = outerFrom(phi, theta);
-          r1 = G.Ro;
-        } else {
-          r0 = G.Rh;
-          r1 = innerTo(phi, theta);
-        }
-        // 入口・出口ポートの近くでは、ポートから上がってくる / 下りていくように高さを変える
-        const near = Math.min(tIn, T2 - tIn);
-        const rise = Math.min(1, near / 0.25);
-        const r = r0 + (r1 - r0) * p.lane;
-        const rp = G.portR + (r - G.portR) * rise;
-        const y = 0.6 + (G.H - 1.2) * p.h * rise;
-        chamberToWorld(rp * Math.cos(phi), y, rp * Math.sin(phi), v);
-        v.add(chamberOffset);
-        visible = showChamber;
-      } else {
-        onCurve(outlet, frames.out, (ph - T1 - T2) / T3, p, v);
-        visible = showDucts;
-      }
+      const chamber = locate(p, mod(total, T), theta, i + Math.floor(total / T), chamberOffset, v);
+      let visible = chamber ? showChamber : showDucts;
       if (visible && api.clear && v.distanceToSquared(api.clear.at) < api.clear.r ** 2) visible = false;
       if (visible) {
         m4.makeTranslation(v.x, v.y, v.z);
@@ -264,9 +268,19 @@ export function createFluid() {
 
   const api = {
     group,
+    pockets: chamberGroup,
     show: { oil: true, pockets: true, particles: true },
     // 粒の通り道。長さはピストンの角度 (rad) で測る（ride.js が使う）
     path: { inlet, outlet, T1, T2, T3 },
+    // k 番目の粒が道のりの ph の所にいるときの場所を out に入れる。出口を過ぎていたら false（motion.js が使う）
+    trace(k, ph, theta, out) {
+      if (ph >= T) {
+        onCurve(inlet, frames.in, 0, particles[k], out);
+        return false;
+      }
+      locate(particles[k], ph, theta, k, ORIGIN, out);
+      return true;
+    },
     // { at, r }: この場所の近くの粒を隠す（粒の目線のときに、視界をふさがないように）
     clear: null,
     setClose,

@@ -168,10 +168,43 @@
   margin-bottom: 8px;
 }
 
+#ar-slot button[hidden] {
+  display: none;
+}
+
 #ar-slot button {
   justify-content: center;
   height: 48px;
   box-shadow: none;
+}
+
+/* パソコン: スマホで開くための QR コード */
+#ar-qr {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0 8px;
+}
+
+#ar-qr[hidden] {
+  display: none;
+}
+
+#ar-qr-code {
+  flex: none;
+  width: 148px;
+  height: 148px;
+}
+
+#ar-qr svg {
+  display: block;
+  border-radius: 6px;
+}
+
+#ar-qr p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 /* ---- 色の説明 */
@@ -869,12 +902,12 @@ body.ar-on #tabs [data-tab='ar'] {
 
 /* AR の間は、上の帯の下にタブを出す */
 body.ar-on #tabs {
-  top: calc(max(10px, env(safe-area-inset-top)) + 104px);
+  top: calc(max(10px, env(safe-area-inset-top)) + var(--ar-bar, 94px) + 10px);
 }
 
 body.ar-on #panel,
 body.ar-on #break-card {
-  top: calc(max(10px, env(safe-area-inset-top)) + 156px);
+  top: calc(max(10px, env(safe-area-inset-top)) + var(--ar-bar, 94px) + 62px);
 }
 
 /* 中くらいの幅: 下に 3 つ並ばないので、見方の切り替えを右に寄せる */
